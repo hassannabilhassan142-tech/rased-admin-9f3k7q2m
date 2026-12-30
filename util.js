@@ -49,7 +49,7 @@ export function fileStamp(d = new Date()){
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 }
 
-import { getLang } from './i18n.js';
+import { getLang } from './i18n.js?v=176';
 
 const EN_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const EN_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -91,9 +91,11 @@ export function sortArabic(arr, key = x => x){
 }
 
 // ---------- تنبيهات ----------
-export function toast(msg, kind = '', ms = 2600){
+export function toast(msg, kind = '', ms = 2000){
   const root = document.getElementById('toast-root');
   if (!root) return;
+  // توست واحد بس في المرة — الجديد بيمسح القديم فورًا
+  root.innerHTML = '';
   const el = document.createElement('div');
   el.className = 'toast ' + kind;
   el.textContent = msg;
@@ -219,4 +221,29 @@ export function flashSaved(text = 'اتحفظ ✓'){
   savedChipEl.classList.add('on');
   clearTimeout(savedChipTimer);
   savedChipTimer = setTimeout(() => savedChipEl.classList.remove('on'), 1300);
+}
+
+
+/** نسخ نص: بيجرّب clipboard API وبعدين طريقة قديمة بتشتغل جوه WebView. بيرجّع true لو نجح */
+export async function copyText(text){
+  const val = String(text == null ? '' : text);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(val);
+      return true;
+    }
+  } catch {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = val;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, val.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return !!ok;
+  } catch { return false; }
 }

@@ -1,17 +1,17 @@
 // views-register.js — معاينة السجل + طباعة/PDF + تصدير إكسل، مع منع الطباعة بنقط فاضية
-import { loadClass, state } from './store.js';
-import { escapeHtml, toast, modal, downloadBlob, fmt } from './util.js';
-import { buildRegisterHtml, missingForPrint, printRegister } from './print.js';
-import { buildOfficialRegisterHtml, REGISTER_CSS } from './register-official.js';
-import { planFor } from './defaults.js';
-import { exportClassExcel } from './export.js';
-import { buildMonthlyReportHtml, monthOptions, monthLabel } from './report.js';
-import { computeRows, filterByTerm, ALL_TERMS } from './calc.js';
-import { gradeChanges } from './changelog.js';
-import { adFor, adHtml, bindAdEvents, trackView } from './ads.js';
-import { featureAllowed } from './activation.js';
-import { t, getLang } from './i18n.js';
-import { termBarHtml, bindTermBar } from './termbar.js';
+import { loadClass, state } from './store.js?v=176';
+import { escapeHtml, toast, modal, downloadBlob, fmt } from './util.js?v=176';
+import { buildRegisterHtml, missingForPrint, printRegister } from './print.js?v=176';
+import { buildOfficialRegisterHtml, REGISTER_CSS } from './register-official.js?v=176';
+import { planFor } from './defaults.js?v=176';
+import { exportClassExcel } from './export.js?v=176';
+import { buildMonthlyReportHtml, monthOptions, monthLabel } from './report.js?v=176';
+import { computeRows, filterByTerm, ALL_TERMS } from './calc.js?v=176';
+import { gradeChanges } from './changelog.js?v=176';
+import { adFor, adHtml, bindAdEvents, trackView } from './ads.js?v=176';
+import { featureAllowed } from './activation.js?v=176';
+import { t, getLang } from './i18n.js?v=176';
+import { termBarHtml, bindTermBar } from './termbar.js?v=176';
 
 export async function renderRegisterView(root, classId){
   const data = await loadClass(classId, { force: true });
@@ -156,7 +156,7 @@ export async function renderRegisterView(root, classId){
   root.querySelector('#btn-month-report')?.addEventListener('click', async () => {
     const month = root.querySelector('#rep-month')?.value || months[0];
     if (!month) { toast('مفيش شهور فيها بيانات', 'err'); return; }
-    const { latestNotes } = await import('./notes.js');
+    const { latestNotes } = await import('./notes.js?v=176');
     const notes = await latestNotes(classId);
     const html = buildMonthlyReportHtml({ cls, students, assessments, grades, attendance, settings: state.settings, month, notes });
     printRegister(html);

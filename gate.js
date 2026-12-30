@@ -1,7 +1,7 @@
 // gate.js — شاشة «مقفول» واضحة: بتقول إيه المتاح في الباقة، ومش طريق مسدود
-import { accessInfo } from './activation.js';
-import { PRICES, priceLabel, TRIAL_DAYS, FEATURE_TIER } from './pricing.js';
-import { icon } from './icons.js';
+import { accessInfo } from './activation.js?v=176';
+import { PRICES, VISIBLE_TIERS, priceLabel, FEATURE_TIER } from './pricing.js?v=176';
+import { icon } from './icons.js?v=176';
 
 const FEATURE_TEXT = {
   attendance: { title: 'الغياب والحضور', what: 'تسجيل غياب الفصل بضغطة واحدة، وتقرير أيام الغياب لكل طالب.' },
@@ -19,33 +19,25 @@ const FEATURE_TEXT = {
 export async function lockedHtml(feature, { back = '#/home' } = {}){
   const info = await accessInfo();
   const f = FEATURE_TEXT[feature] || { title: 'ميزة', what: '' };
-  const trialEnded = !info.active && !info.trial.active;
-  const trialLeft = !info.active && info.trial.active;
   const need = FEATURE_TIER[feature] || 'B';          // أقل باقة بتفتح الميزة دي
   const needInfo = PRICES[need] || PRICES.B;
-  const activeCopy = `الباقة الحالية (${escape((PRICES[info.tier] || PRICES.B).name)}) مش بتشمل ${escape(f.title)}. بتفتح مع <b>${escape(needInfo.name)} — ${escape(priceLabel(need))}</b>.`;
-  const trialCopy = need === 'B'
-    ? `طباعة السجل مش ضمن التجربة المجانية. بتفتح مع <b>الباقة الأساسية — ${escape(priceLabel('B'))}</b> (رصد + طباعة السجل). باقي ${info.trial.daysLeft} يوم في تجربتك.`
-    : `في التجربة المتاح <b>الرصد بس</b> (إدخال وحفظ الدرجات). ${escape(f.title)} بتفتح مع <b>${escape(needInfo.name)} — ${escape(priceLabel(need))}</b>. باقي ${info.trial.daysLeft} يوم في تجربتك.`;
+  const activeCopy = `الباقة الحالية (${escape((PRICES[info.tier] || PRICES.B).name)}) مش بتشمل ${escape(f.title)}. بتتفتح مع <b>${escape(needInfo.name)} — ${escape(priceLabel(need))}</b>.`;
+  const freeCopy = `من غير كود، المتاح <b>الرصد في الأسبوع الأول بس</b> (الأسبوع كله بخاناته). ${escape(f.title)} بتتفتح مع <b>${escape(needInfo.name)} — ${escape(priceLabel(need))}</b>.`;
 
   return `
     <div class="appbar">
       <button class="iconbtn" data-nav="${back}" aria-label="رجوع">${icon('chevron', 20)}</button>
-      <div class="title">${f.title}<div class="sub">${trialEnded ? 'التجربة خلصت' : 'مقفولة بكود التفعيل'}</div></div>
+      <div class="title">${f.title}<div class="sub">مقفول — محتاج كود تفعيل</div></div>
     </div>
     <main>
       <div class="card" style="border-color:var(--gold);background:var(--gold-soft)">
         <div class="row" style="gap:12px;align-items:flex-start">
           <div style="color:var(--gold)">${icon('key', 28)}</div>
           <div class="grow">
-            <h3 style="margin-bottom:4px">${escape(f.title)} مقفولة</h3>
+            <h3 style="margin-bottom:4px">${escape(f.title)} مقفول</h3>
             <p class="small">${escape(f.what)}</p>
             <p class="small" style="margin-top:8px">
-              ${info.active
-                ? activeCopy
-                : (trialEnded
-                    ? `التجربة المجانية (${TRIAL_DAYS} يوم) خلصت. فعّل بكود عشان تكمّل شغلك — بياناتك كلها موجودة ومش هتتأثر.`
-                    : trialCopy)}
+              ${info.active ? activeCopy : freeCopy}
             </p>
           </div>
         </div>
@@ -57,7 +49,7 @@ export async function lockedHtml(feature, { back = '#/home' } = {}){
         <p class="small" style="margin-top:6px">${escape(needInfo.note)}</p>
       </div>
       <div class="list">
-        ${Object.values(PRICES).map(t => `
+        ${VISIBLE_TIERS.map(t => `
           <div class="item" style="${info.active && info.tier === t.code ? 'border-color:var(--ok)' : ''}">
             <div class="avatar" style="font-size:14px">${escape(t.name)}</div>
             <div class="meta">

@@ -1,5 +1,5 @@
 // telemetry.js — أحداث الاستخدام (للنشاط المباشر في لوحة الأدمن). مفيش أي بيانات طلاب: أسماء وأرقام المعلمين وأعداد بس.
-import { WORKER_URL, deviceCode } from './api.js';
+import { WORKER_URL, deviceCode, fetchWithTimeout } from './api.js?v=176';
 
 const Q = 'rased-events-queue';
 const MAX = 200;
@@ -41,11 +41,11 @@ export async function flush(){
   if (!q.length) return true;
   const batch = q.slice(0, 40);
   try {
-    const res = await fetch(WORKER_URL + '/api/events', {
+    const res = await fetchWithTimeout(WORKER_URL + '/api/events', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ events: batch })
-    });
+    }, 6000);
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.ok === false) throw new Error('fail');
     const rest = q.slice(batch.length);

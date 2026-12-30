@@ -1,10 +1,11 @@
 // views-attendance.js — تسجيل الغياب: «كل الفصل حاضر» بضغطة + تحديد الغايبين
-import { db } from './db.js';
-import { loadClass, invalidate } from './store.js';
-import { escapeHtml, toast, todayISO, fmtDate, fmtDay, confirmDialog, flashSaved } from './util.js';
-import { ATT_STATUS } from './calc.js';
-import { icon } from './icons.js';
-import { t } from './i18n.js';
+import { db } from './db.js?v=176';
+import { loadClass, invalidate } from './store.js?v=176';
+import { escapeHtml, toast, todayISO, fmtDate, fmtDay, confirmDialog, flashSaved } from './util.js?v=176';
+import { ATT_STATUS } from './calc.js?v=176';
+import { icon } from './icons.js?v=176';
+import { t } from './i18n.js?v=176';
+import { classSwitcherHtml, bindClassSwitcher } from './clsswitch.js?v=176';
 
 export async function renderAttendanceView(root, classId){
   const data = await loadClass(classId, { force: true });
@@ -19,6 +20,7 @@ export async function renderAttendanceView(root, classId){
       <button class="iconbtn" data-nav="#/class/${cls.id}" aria-label="رجوع">›</button>
       <div class="title">${escapeHtml(cls.name)}<div class="sub">${t('att_sub')}</div></div>
     </div>
+    <div style="padding:0 12px 6px">${await classSwitcherHtml(cls.id, 'attendance')}</div>
     <main>
       <div class="card">
         <div class="row between" style="margin-bottom:12px">
@@ -36,6 +38,7 @@ export async function renderAttendanceView(root, classId){
       <div id="att-summary" class="card" style="margin-top:12px"></div>
       <div id="att-list" class="list" style="margin-top:12px"></div>
     </main>`;
+  bindClassSwitcher(root, cls?.id);
 
   const listEl = root.querySelector('#att-list');
   const sumEl = root.querySelector('#att-summary');
@@ -77,12 +80,14 @@ export async function renderAttendanceView(root, classId){
     }).join('');
     const c = counts();
     sumEl.innerHTML = `
-      <div class="row between">
+      <div class="row between" style="gap:6px;flex-wrap:wrap">
         <div><div class="tiny muted">${t('att_present')}</div><div style="font-family:var(--font-head);font-size:20px;color:var(--ok)">${c.present}</div></div>
         <div><div class="tiny muted">${t('att_absent')}</div><div style="font-family:var(--font-head);font-size:20px;color:var(--err)">${c.absent}</div></div>
+        <div><div class="tiny muted">${t('att_excused')}</div><div style="font-family:var(--font-head);font-size:20px;color:var(--teal-600)">${c.excused}</div></div>
         <div><div class="tiny muted">${t('att_late')}</div><div style="font-family:var(--font-head);font-size:20px;color:var(--warn)">${c.late}</div></div>
         <div><div class="tiny muted">${t('att_none')}</div><div style="font-family:var(--font-head);font-size:20px">${c.none}</div></div>
-      </div>`;
+      </div>
+      <p class="tiny muted" style="margin-top:6px;text-align:center">المجموع: ${c.present + c.absent + c.excused + c.late + c.none} من ${students.length}${c.none ? ' — فيه ' + c.none + ' مش مسجل' : ''}</p>`;
   }
 
   async function setStatus(sid, status){
@@ -121,7 +126,7 @@ export async function renderAttendanceView(root, classId){
     }
     const rows = students.map(s => ({ id: `${classId}::${date}::${s.id}`, classId, date, studentId: s.id, status: 'present', at: Date.now() }));
     await db.bulkPut('attendance', rows);
-    import('./telemetry.js').then(m => m.track('attendance_saved')).catch(() => {});
+    import('./telemetry.js?v=176').then(m => m.track('attendance_saved')).catch(() => {});
     rows.forEach(r => statusOf.set(r.studentId, 'present'));
     invalidate(classId);
     flashSaved();

@@ -1,5 +1,5 @@
 // store.js — حالة التطبيق في الذاكرة + قراءة مُفهرسة من IndexedDB (بدون قراءة كل البيانات)
-import { db, getSettings } from './db.js';
+import { db, getSettings } from './db.js?v=176';
 
 export const state = {
   settings: null,
@@ -44,12 +44,20 @@ export async function loadClass(classId, { force = false } = {}){
   const gradeRows = [];
   await Promise.all(assessments.map(async a => {
     const list = await db.byIndex('grades', 'aid', a.id);
-    for (const g of list) {
-      gradeRows.push(g);
-      if (!grades.has(g.sid)) grades.set(g.sid, new Map());
-      grades.get(g.sid).set(g.aid, g.value);
-    }
+    for (const g of list) gradeRows.push(g);
   }));
+  // صفوف مكررة لنفس الطالب ونفس العمود (معرّفات قديمة بصيغة sid|aid): بناخد الأحدث زمنًا
+  // وبنسيب الباقي مقروء بس مش مؤثر — مفيش أي صف بيتمسح هنا
+  const newest = new Map();   // "aid::sid" → row
+  for (const g of gradeRows){
+    const k = `${g.aid}::${g.sid}`;
+    const prev = newest.get(k);
+    if (!prev || (Number(g.at) || 0) >= (Number(prev.at) || 0)) newest.set(k, g);
+  }
+  for (const g of newest.values()){
+    if (!grades.has(g.sid)) grades.set(g.sid, new Map());
+    grades.get(g.sid).set(g.aid, g.value);
+  }
 
   // الغياب في الامتحان: خانة معلمة absent — بتتحسب صفر وبتتعرض «غائب»
   const absent = new Map();      // sid → Set(aid)
@@ -57,6 +65,14 @@ export async function loadClass(classId, { force = false } = {}){
     if (g && g.absent) {
       if (!absent.has(g.sid)) absent.set(g.sid, new Set());
       absent.get(g.sid).add(g.aid);
+    }
+  }
+  // «بعذر»: الطالب بيتشال من المقام (مش صفر زي الغياب)
+  const excused = new Map();     // sid → Set(aid)
+  for (const g of gradeRows) {
+    if (g && (g.excused || String(g.value || '').trim() === 'ع')) {
+      if (!excused.has(g.sid)) excused.set(g.sid, new Set());
+      excused.get(g.sid).add(g.aid);
     }
   }
   // سبب التظليل: الخانة المظللة بسبب مكتوب — sid → Map(aid → السبب)
@@ -67,7 +83,7 @@ export async function loadClass(classId, { force = false } = {}){
       shades.get(g.sid).set(g.aid, String(g.shade));
     }
   }
-  const data = { cls, students, assessments, attendance, grades, gradeRows, absent, shades };
+  const data = { cls, students, assessments, attendance, grades, gradeRows, absent, excused, shades };
   state.cache.set(classId, data);
   return data;
 }
@@ -89,6 +105,15 @@ export function setAbsent(classId, sid, aid, on){
   if (!data.absent) data.absent = new Map();
   if (!data.absent.has(sid)) data.absent.set(sid, new Set());
   const set = data.absent.get(sid);
+  if (on) set.add(aid); else set.delete(aid);
+}
+
+export function setExcused(classId, sid, aid, on){
+  const data = state.cache.get(classId);
+  if (!data) return;
+  if (!data.excused) data.excused = new Map();
+  if (!data.excused.has(sid)) data.excused.set(sid, new Set());
+  const set = data.excused.get(sid);
   if (on) set.add(aid); else set.delete(aid);
 }
 

@@ -1,5 +1,5 @@
 // kb.js — قاعدة معرفة المساعد: كل موضوع بثلاث طرق شرح + لينك شاشة + دقيقة في الفيديو
-import { getLang } from './i18n.js';
+import { getLang } from './i18n.js?v=176';
 
 export const MODES = [
   { key: 'short', label: 'قصير', labelEn: 'Short' },
@@ -33,10 +33,10 @@ export const TOPICS = [
   {
     id: 'tiers', title: 'الباقات والتجربة', route: '#/pay', videoAt: 225,
     tags: ['باقة', 'باقات', 'سعر', 'اسعار', 'تجربة', 'مجاني', 'برو', 'اساسي', 'مدرسة', 'كام', 'معلمين'],
-    short: 'التجربة ١٤ يوم بتفتح الرصد بس. الأساسي ٥٠ = رصد + طباعة السجل. برو ١٠٠ = كل حاجة ما عدا تقارير المدير. مدرسة = كل حاجة + تقارير المدير.',
+    short: 'من غير كود: الرصد في الأسبوع الأول بس، والغياب مقفول من غير كود. الأساسي ٥٠ = رصد + طباعة السجل + الغياب. برو ١٠٠ = كل حاجة ما عدا تقارير المدير. مدرسة = كل حاجة + تقارير المدير.',
     steps: ['افتح «المزيد» → «رصد برو» → «شوف الباقات» أو صفحة الدفع.', 'اختار الباقة (أساسي ٥٠ / برو ١٠٠ / معلمين ٤٥٠ لخمسة / ٩٠٠ لعشرة).', 'حوّل على إنستاباي أو فودافون كاش وابعت صورة التحويل مع اسمك ورقمك.', 'استلم الكود وفعّله.'],
     example: 'معلم عايز يرصد ويطبع السجل بس → الأساسي ٥٠ كفاية. مدرسة عندها ٥ معلمين عايزين غياب وإكسل وتحليلات → باقة المعلمين ٥ مقاعد بـ ٤٥٠.',
-    en: {"title": "Plans and the trial", "tags": ["plan", "plans", "price", "prices", "trial", "free", "pro", "basic", "school", "how much", "teachers"], "short": "The 14-day trial opens grading only. Basic 50 = grading + register printing. Pro 100 = everything except manager reports. School = everything + manager reports.", "steps": ["Open More → “Rased Pro” → “See plans”, or the payment page.", "Pick the plan (Basic 50 / Pro 100 / teachers 450 for five / 900 for ten).", "Transfer on InstaPay or Vodafone Cash and send the screenshot with your name and number.", "Receive the code and activate it."], "example": "A teacher who only grades and prints the register → Basic 50 is enough. A school with 5 teachers who need attendance, Excel and analytics → the 5-seat teachers bundle at 450."}
+    en: {"title": "Plans and the trial", "tags": ["plan", "plans", "price", "prices", "trial", "free", "pro", "basic", "school", "how much", "teachers"], "short": "Without a code, grading is open in the first week only. Basic 50 = grading + register printing. Pro 100 = everything except manager reports. School = everything + manager reports.", "steps": ["Open More → “Rased Pro” → “See plans”, or the payment page.", "Pick the plan (Basic 50 / Pro 100 / teachers 450 for five / 900 for ten).", "Transfer on InstaPay or Vodafone Cash and send the screenshot with your name and number.", "Receive the code and activate it."], "example": "A teacher who only grades and prints the register → Basic 50 is enough. A school with 5 teachers who need attendance, Excel and analytics → the 5-seat teachers bundle at 450."}
   },
   {
     id: 'grading', title: 'الرصد', route: '#/grade/cl-demo', videoAt: 65,
@@ -120,11 +120,11 @@ export const TOPICS = [
   },
   {
     id: 'bundles', title: 'باقات المعلمين', route: '#/pay', videoAt: 225,
-    tags: ['معلمين', 'باقة معلمين', 'مقاعد', 'مدرسة', '٤٥٠', '900', '450'],
-    short: 'باقة ٥ معلمين = ٤٥٠ جنيه، و١٠ معلمين = ٩٠٠ جنيه، وكل معلم بياخد نسخة برو كاملة على جهازه. اطلبها من صاحب التطبيق على واتساب.',
+    tags: ['معلمين', 'باقة معلمين', 'مقاعد', 'مدرسة'],
+    short: 'باقة المعلمين: كل معلم بياخد نسخته الكاملة على جهازه هو. السعر بيتحدد من صاحب التطبيق على واتساب.',
     steps: ['صاحب المدرسة يكلّم صاحب التطبيق على واتساب ويطلب باقة معلمين.', 'يبعت أسماء المعلمين وأرقامهم مع صورة التحويل.', 'بعد التفعيل، كل معلم بيدخل رقمه في التطبيق ويتفعّل جهازه.', 'أول جهاز بس هو اللي بيتفعّل لكل معلم.'],
-    example: 'مدرسة فيها ٥ معلمين: دفعت ٤٥٠، وبعتت الأسماء والأرقام، وكل معلم فعّل جهازه لوحده بنفس رقمه.',
-    en: {"title": "Teachers bundles", "tags": ["teachers", "bundle", "seats", "school", "450", "900"], "short": "A 5-teacher bundle is 450 EGP and a 10-teacher bundle is 900 EGP, and each teacher gets a full Pro copy on their own device. Order it from the app owner on WhatsApp.", "steps": ["The school owner messages the app owner on WhatsApp and asks for a teachers bundle.", "They send the teachers names and numbers with the transfer screenshot.", "After activation each teacher enters their number in the app and activates their device.", "Only the first device is activated per teacher."], "example": "A school with 5 teachers: paid 450, sent the names and numbers, and each teacher activated their own device with their own number."}
+    example: 'مدرسة فيها ٥ معلمين: كلّمت صاحب التطبيق، بعتت الأسماء والأرقام، وكل معلم فعّل جهازه لوحده.',
+    en: {"title": "Teachers bundles", "tags": ["teachers", "bundle", "seats", "school"], "short": "A teachers bundle gives each teacher their own full copy on their own device. The price comes from the app owner on WhatsApp.", "steps": ["The school owner messages the app owner on WhatsApp and asks for a teachers bundle.", "They send the teachers names and numbers with the transfer screenshot.", "After activation each teacher enters their number in the app and activates their device.", "Only the first device is activated per teacher."], "example": "A school with 5 teachers: paid 450, sent the names and numbers, and each teacher activated their own device with their own number."}
   }
 ];
 

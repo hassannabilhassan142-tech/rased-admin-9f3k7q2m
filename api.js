@@ -3,6 +3,14 @@ export const WORKER_URL = 'https://rased-worker.hassan-nabilhassan142.workers.de
 
 const QUEUE = 'rased-lead-queue';
 
+/** fetch بمهلة — أي طلب للسيرفر بيسيب الشغل يكمّل لوحده لو الشبكة بطيئة أو واقعة */
+export async function fetchWithTimeout(url, opts = {}, ms = 8000){
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+  finally { clearTimeout(t); }
+}
+
 /** رقم الجهاز: نفس اللي في شاشة التفعيل */
 export function deviceCode(){
   let id = localStorage.getItem('rased-device-id');

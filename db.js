@@ -159,11 +159,14 @@ export const db = {
 // ---------- إعدادات التطبيق ----------
 export const DEFAULT_SETTINGS = {
   k: 'app',
-  teacher: '', school: '', administration: '', directorate: '',
+  teacher: '', phone: '', school: '', administration: '', directorate: '',
   subject: '', subjectCode: '', stage: 'ابتدائي', year: '2026/2027', term: 'الترم الأول',
   passGrade: 50,
   weights: { on: false, coursework: 60, exam: 40 },
   theme: 'auto',
+  uiTheme: 'paper',      // شكل الشاشة: paper | notebook | classic
+  uiFont: 'cairo',       // الخط: cairo | tajawal | system
+  uiSize: 'm',           // الحجم: s | m | l | xl
   onboarded: false,
   lastBackupAt: '',
   weeklyReminder: true,

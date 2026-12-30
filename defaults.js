@@ -1,7 +1,7 @@
 // defaults.js — أعمدة الرصد حسب سجل الوزارة الرسمي (ابتدائي/إعدادي) والموديل القديم (ثانوي)
 // ابتدائي: ٢٠ أسبوع في الترم × ٤ مكوّنات (شفوي ٥ + المهام ٥ + الأنشطة ١٠ + الواجب والسلوك ٥ = ٢٥) + اختبارين ١٥/١٥
 // إعدادي:  ٢٠ أسبوع في الترم × ٣ مكوّنات (تحريري ٢٠ + الأنشطة ١٠ + الواجب والسلوك ١٠ = ٤٠) + اختبارين ١٥/١٥
-import { db } from './db.js';
+import { db } from './db.js?v=176';
 
 const WKNAME = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
   'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر',
@@ -14,24 +14,25 @@ const WKNAME = ['الأول','الثاني','الثالث','الرابع','ال�
  */
 export const COMPONENTS = {
   'ابتدائي': [
-    { key: 'oral',  title: 'الشفوي',          max: 5 },
-    { key: 'tasks', title: 'المهام',           max: 5 },
-    { key: 'act',   title: 'إجمالي الأنشطة',   max: 10 },
-    { key: 'hw',    title: 'الواجب والسلوك',   max: 5 }
+    { key: 'oral',  title: 'واجب منزلي',        max: 5 },
+    { key: 'tasks', title: 'كراسة الحصة',       max: 5 },
+    { key: 'act',   title: 'تقييم أسبوعي',      max: 10 },
+    { key: 'hw',    title: 'المواظبة والسلوك',  max: 5 }
   ],
+  // أسماء الإعدادي زي ورقة السجل في البرنامج القديم بالحرف (PMAX=[20,10,10])
   'إعدادي': [
-    { key: 'written', title: 'التحريري',        max: 20 },
-    { key: 'act',     title: 'إجمالي الأنشطة',  max: 10 },
-    { key: 'hw',      title: 'الواجب والسلوك',  max: 10 }
+    { key: 'written', title: 'تقييم أسبوعى',        max: 20 },
+    { key: 'act',     title: 'كراس الواجب',          max: 10 },
+    { key: 'hw',      title: 'المواظبة و السلوك',    max: 10 }
   ]
 };
 
 export const PLAN = {
   // ٢٠ أسبوع في الترم، ٥ مجموعات كل واحدة ٤ أسابيع + ورقة نهائية (سجل الوزارة)
-  'ابتدائي': { weeks: 20, perTerm: 20, weekMax: 25, groups: 5, comps: COMPONENTS['ابتدائي'],
+  'ابتدائي': { weeks: 18, perTerm: 18, weekMax: 25, groups: 5, comps: COMPONENTS['ابتدائي'],
     exams: [{ title: 'الاختبار الأول', max: 15 }, { title: 'الاختبار الثاني', max: 15 }],
     examTotalMax: 10, finalMax: 40, official: true },
-  'إعدادي': { weeks: 20, perTerm: 20, weekMax: 40, groups: 5, comps: COMPONENTS['إعدادي'],
+  'إعدادي': { weeks: 18, perTerm: 18, weekMax: 40, groups: 5, comps: COMPONENTS['إعدادي'],
     exams: [{ title: 'الاختبار الأول', max: 15 }, { title: 'الاختبار الثاني', max: 15 }],
     examTotalMax: 20, finalMax: 20, official: true },
   // الثانوي لسه على الموديل القديم لحد ما يوصل سجل الثانوي
@@ -56,6 +57,8 @@ export function planText(stage){
 export function weekGroups(stage){
   const p = planFor(stage);
   if (!p.groups) return [];
+  // تقسيم البرنامج القديم بالحرف: BLOCKS=[[1,5],[6,10],[11,15],[16,18]]
+  if (p.official) return [{ n: 1, from: 1, to: 5 }, { n: 2, from: 6, to: 10 }, { n: 3, from: 11, to: 15 }, { n: 4, from: 16, to: 18 }];
   const out = [];
   for (let g = 0; g < p.groups; g++) out.push({ n: g + 1, from: g * 4 + 1, to: g * 4 + 4 });
   return out;
@@ -76,7 +79,7 @@ const iso = d => d.toISOString().slice(0, 10);
  */
 function weekDate(start, termIdx, w){
   const wk = w - 1;
-  const off = wk * 7 + (wk >= 4 ? 7 : 0) + (termIdx ? 21 * 7 : 0);
+  const off = wk * 7 + (termIdx ? 21 * 7 : 0);
   return new Date(start.getTime() + off * 86400000);
 }
 
@@ -107,7 +110,7 @@ export function buildDefaultColumns({ classId, stage, term = 'الترم الأ�
           max: c.max,
           comp: c.key,
           week: w,
-          block: Math.floor((w - 1) / 4) + 1,
+          block: w <= 5 ? 1 : w <= 10 ? 2 : w <= 15 ? 3 : 4,
           date: iso(d),
           kind: single ? 'أسبوعي' : 'مكوّن',
           term: tm,

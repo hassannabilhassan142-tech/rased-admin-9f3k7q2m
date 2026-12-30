@@ -100,7 +100,11 @@ export function parseSpokenEntries(text){
   for (let i = 0; i < tokens.length; i++){
     const t = tokens[i];
     if (t === 'و' || t === 'وـ') continue;
-    if (!isNumTok(t)){ nameParts.push(t); continue; }
+    if (!isNumTok(t)){
+      // «ومنى» جوه جملة فيها أكتر من طالب: الواو رابطة مش أول الاسم
+      const clean = (t.length > 2 && t.startsWith('و') && wordValue(t) === undefined && !/^و+$/.test(t)) ? t.slice(1) : t;
+      nameParts.push(clean); continue;
+    }
 
     // بداية مجموعة أرقام: اجمعها (خمسة وعشرين = 25، مية = 100)
     let total = 0, j = i, consumed = 0;
@@ -115,6 +119,11 @@ export function parseSpokenEntries(text){
       j++; consumed++;
     }
     if (!consumed) { nameParts.push(t); continue; }
+
+    // «عشرين من عشرين» — «من» هنا رابطة مش اسم، والرقم اللي بعدها هو الحد الأقصى
+    if (j < tokens.length && ['من', 'علي', 'على'].includes(tokens[j]) && j + 1 < tokens.length && isNumTok(tokens[j + 1])){
+      j += 2;
+    }
 
     const nm = cleanName(nameParts.join(' '));
     if (nm) out.push({ raw: nm, name: nm, score: total });

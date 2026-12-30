@@ -1,7 +1,7 @@
 // importer.js — استيراد بيانات التطبيق القديم وأكواده، بدون فقدان وبتكرار آمن
-import { db, getSettings, saveSettings } from './db.js';
-import { normalize } from './activation.js';
-import { todayISO } from './util.js';
+import { db, getSettings, saveSettings } from './db.js?v=176';
+import { normalize } from './activation.js?v=176';
+import { todayISO } from './util.js?v=176';
 
 const WKNAME = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
   'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر'];

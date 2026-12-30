@@ -1,26 +1,65 @@
 // views-ads.js — شاشة إدارة الإعلانات (محمية بـPIN) + عدّادات
-import { loadAds, saveAds, adStats, exportAdsJson } from './ads.js';
-import { getSettings, saveSettings } from './db.js';
-import { escapeHtml, toast, modal, promptDialog, confirmDialog, downloadBlob, todayISO, flashSaved } from './util.js';
-import { icon } from './icons.js';
+import { loadAds, saveAds, adStats, exportAdsJson } from './ads.js?v=176';
+import { getSettings, saveSettings } from './db.js?v=176';
+import { escapeHtml, toast, modal, promptDialog, confirmDialog, downloadBlob, todayISO, flashSaved } from './util.js?v=176';
+import { icon } from './icons.js?v=176';
 
 const DEFAULT_PIN = '1234';
+let unlocked = false;          // الرمز اتأكد في الشاشة نفسها
 
-async function requirePin(){
+async function currentPin(){
   const s = await getSettings();
-  if (!s.adminPin) await saveSettings({ adminPin: DEFAULT_PIN });
-  const pin = await promptDialog({ title: 'شاشة الإدارة', label: 'اكتب رمز الإدارة', type: 'password', placeholder: '••••' });
-  if (pin === null) return false;
-  const cur = (await getSettings()).adminPin || DEFAULT_PIN;
-  if (String(pin) !== String(cur)) { toast('الرمز غلط', 'err'); return false; }
-  return true;
+  if (!s.adminPin) { await saveSettings({ adminPin: DEFAULT_PIN }); return DEFAULT_PIN; }
+  return String(s.adminPin);
+}
+
+function pinScreen(root){
+  root.innerHTML = `
+    <div class="appbar">
+      <button class="iconbtn" data-nav="#/more" aria-label="رجوع">›</button>
+      <div class="title">إدارة الإعلانات<div class="sub">محمية برمز</div></div>
+    </div>
+    <main>
+      <div class="card">
+        <p class="small muted" style="margin-bottom:10px">اكتب رمز الإدارة. الرمز بيتغيّر من الإعدادات.</p>
+        <div class="field"><label for="pin-in">رمز الإدارة</label>
+          <input id="pin-in" class="input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"></div>
+        <button class="btn primary block" id="pin-go" style="margin-top:10px">دخول</button>
+      </div>
+    </main>`;
+  root.querySelector('[data-nav]').addEventListener('click', e => { e.preventDefault(); location.hash = '#/more'; });
+  const inp = root.querySelector('#pin-in');
+  const go = async () => {
+    const cur = await currentPin();
+    if (String(inp.value) !== cur) { toast('الرمز غلط', 'err'); inp.value = ''; inp.focus(); return; }
+    unlocked = true;
+    renderAdsAdmin(root);
+  };
+  root.querySelector('#pin-go').addEventListener('click', go);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  setTimeout(() => inp.focus(), 60);
 }
 
 export async function renderAdsAdmin(root){
-  if (!(await requirePin())) { location.hash = '#/more'; return; }
+  if (!unlocked) { pinScreen(root); return; }
+  // بعد الرمز: هل الباقة بتسمح بإدارة الإعلانات؟
+  try {
+    const { accessInfo } = await import('./activation.js?v=176');
+    const { FEATURE_TIER, PRICES } = await import('./pricing.js?v=176');
+    const info = await accessInfo();
+    const need = FEATURE_TIER.ads || 'P';
+    const rank = { B: 1, P: 2, S: 3 };
+    const allowed = info.active && (rank[info.tier] || 0) >= (rank[need] || 2);
+    if (!allowed) {
+      const { lockedHtml } = await import('./gate.js?v=176');
+      root.innerHTML = await lockedHtml('ads', { back: '#/more' });
+      return;
+    }
+  } catch {}
 
   const cfg = await loadAds(true);
   const ads = cfg.ads || [];
+  const pin = await currentPin();
 
   root.innerHTML = `
     <div class="appbar">
@@ -28,6 +67,11 @@ export async function renderAdsAdmin(root){
       <div class="title">إدارة الإعلانات<div class="sub">${ads.length} إعلان</div></div>
     </div>
     <main>
+      <div class="card" id="pin-warn" ${pin === DEFAULT_PIN ? '' : 'hidden'} style="border-color:var(--err);background:var(--err-soft)">
+        <p class="small" style="color:var(--err);font-weight:700;margin-bottom:6px">رمزك 1234 — أي حد يعرفه</p>
+        <p class="tiny muted" style="margin-bottom:8px">غيّره لرقم من 4 لـ8 أرقام محدش يعرفه.</p>
+        <button class="btn sm" id="pin-change">غيّر الرمز</button>
+      </div>
       <div class="card">
         <p class="small muted">الإعلانات محلية وشغالة أوفلاين. تعدّلها هنا أو ترفع ملف <b>ads.json</b> جديد من السيرفر.</p>
         <div class="btnrow" style="margin-top:10px">
@@ -54,6 +98,15 @@ export async function renderAdsAdmin(root){
     </main>`;
 
   const persist = async next => { await saveAds(next); flashSaved(); renderAdsAdmin(root); };
+
+  root.querySelector('#pin-change')?.addEventListener('click', async () => {
+    const np = await promptDialog({ title: 'رمز إدارة جديد', label: 'الرمز الجديد (4 لـ8 أرقام)', type: 'password', placeholder: '••••' });
+    if (np === null) return;
+    if (!/^[0-9]{4,8}$/.test(String(np))) { toast('الرمز لازم 4 لـ8 أرقام', 'err'); return; }
+    await saveSettings({ adminPin: String(np) });
+    toast('الرمز اتغيّر', 'ok');
+    renderAdsAdmin(root);
+  });
 
   root.querySelector('#ad-new').addEventListener('click', async () => {
     const text = await promptDialog({ title: 'إعلان جديد', label: 'نص الإعلان (سطر واحد)', placeholder: 'مثال: خصم 20% على الكتب الخارجية' });

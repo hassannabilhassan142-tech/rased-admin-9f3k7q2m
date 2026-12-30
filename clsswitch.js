@@ -1,6 +1,6 @@
 // clsswitch.js — تبديل سريع بين الفصول والمواد من فوق في شاشات الفصل
-import { db } from './db.js';
-import { escapeHtml } from './util.js';
+import { db } from './db.js?v=176';
+import { escapeHtml } from './util.js?v=176';
 
 export async function classSwitcherHtml(currentId, seg){
   const classes = await db.all('classes');
@@ -10,8 +10,10 @@ export async function classSwitcherHtml(currentId, seg){
   </select>`;
 }
 
-export function bindClassSwitcher(rootEl){
+export function bindClassSwitcher(rootEl, currentId){
   rootEl.querySelectorAll('.cls-switch').forEach(sel => {
+    // الفصل المفتوح بيتعلّم على طول — لو القايمة اترسمت قبل ما الفصل يدخل في اللستة
+    if (currentId && [...sel.options].some(o => o.value === currentId)) sel.value = currentId;
     if (sel.__bound) return;
     sel.__bound = true;
     sel.addEventListener('change', () => { location.hash = `#/${sel.dataset.seg || 'grade'}/${sel.value}`; });

@@ -1,9 +1,9 @@
 // activation.js — نظام أكواد التفعيل
 // الكود الجديد: RSD2-XXXX-XXXX-XX  (يتحقق منه أوفلاين بدون إنترنت)
 // الكود القديم: RSD-XXXX-XXXX      (بيتقبل ويتحول لكود جديد، عشان حق اللي دفع ما يروحش)
-import { db, getSettings, saveSettings } from './db.js';
-import { WORKER_URL } from './api.js';
-import { FEATURE_TIER, FREE_FEATURES as FREE_TIER_FEATURES, TIER_RANK, TRIAL_DAYS, TRIAL_FEATURES } from './pricing.js';
+import { db, getSettings, saveSettings } from './db.js?v=176';
+import { WORKER_URL } from './api.js?v=176';
+import { FEATURE_TIER, FREE_FEATURES as FREE_TIER_FEATURES, TIER_RANK, FREE_COLUMNS } from './pricing.js?v=176';
 
 const DEVICE_KEY = 'rased-device-id';   // نفس المفتاح اللي في api.js — رقم جهاز واحد للتطبيق كله
 const DEMO_KEY = 'rased-demo';
@@ -146,15 +146,15 @@ export async function getActivation(){
  * التفعيل: السيرفر هو اللي بيتحقق من الكود ويرجّع إيصال موقّع، والتطبيق بيتحقق من الإيصال بالمفتاح العام.
  * محتاج نت مرة واحدة للتفعيل.
  */
-export async function activate(rawCode){
+export async function activate(rawCode, turnstile){
   const n = normalize(rawCode);
   if (!n) return { ok: false, reason: 'اكتب الكود' };
   const dev = deviceId();          // رقم واحد ثابت للطلب وللمقارنة
   let res, data;
   try {
     res = await fetch(WORKER_URL + '/api/activate', {
-      method: 'POST', headers: (() => { const h = { 'Content-Type': 'application/json' }; try { const k = sessionStorage.getItem('rased-seller-key'); if (k) h.Authorization = 'Bearer ' + k; } catch {} return h; })(),
-      body: JSON.stringify({ code: n, device: dev })
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: n, device: dev, turnstile: turnstile || null })
     });
     data = await res.json().catch(() => ({}));
   } catch {
@@ -175,33 +175,29 @@ export async function activate(rawCode){
 export async function deactivate(){
   const s = await getSettings();
   const { activation, ...rest } = s;
-  const { db } = await import('./db.js');
+  const { db } = await import('./db.js?v=176');
   await db.put('settings', { ...rest, k: 'app' });   // كتابة مباشرة: بتشيل التفعيل فعلاً
   return true;
 }
 
 export const FREE_FEATURES = FREE_TIER_FEATURES;
 
-/** حالة التجربة: أسبوعين من أول تشغيل، والرصد بس */
-export async function trialInfo(){
-  const s = await getSettings();
-  const started = s.trialStartedAt || s.createdAt || s.firstRunAt || '';
-  if (!started) return { active: true, daysLeft: TRIAL_DAYS, started: '' };
-  const start = new Date(started);
-  const elapsed = Math.floor((Date.now() - start.getTime()) / 86400000);
-  const left = Math.max(0, TRIAL_DAYS - elapsed);
-  return { active: left > 0, daysLeft: left, started };
+/** عدد أعمدة الرصد المفتوحة من غير كود: أول عمود بس (الأسبوع الأول). مفيش تجربة بمدة. */
+export async function freeColumnLimit(){
+  if (isDemoMode()) return Infinity;
+  const a = await getActivation();
+  return a.active ? Infinity : FREE_COLUMNS;
 }
 
-/** يسجل بداية التجربة أول مرة (مرة واحدة بس) */
-export async function ensureTrialStarted(){
-  const s = await getSettings();
-  if (!s.trialStartedAt) {
-    await saveSettings({ trialStartedAt: s.createdAt || new Date().toISOString() });
-  }
+/** هل العمود رقم index مفتوح للإدخال دلوقتي؟ */
+export async function columnAllowed(index){
+  return Number(index) < await freeColumnLimit();
 }
 
-/** هل الميزة دي مفتوحة دلوقتي؟ (كود مفعّل → حسب المستوى · من غير كود → الرصد في التجربة بس) */
+/** مفيش تجربة بمدة — الدالة باقية عشان أي كود قديم بينادي عليها */
+export async function ensureTrialStarted(){ return true; }
+
+/** هل الميزة دي مفتوحة دلوقتي؟ (كود مفعّل → حسب المستوى · من غير كود → الرصد بس) */
 export async function featureAllowed(feature){
   if (FREE_FEATURES.includes(feature)) return true;
   if (isDemoMode()) return true;      // وضع العرض: كل حاجة مفتوحة
@@ -211,16 +207,14 @@ export async function featureAllowed(feature){
     if (!need) return true;                                // أي كود مفتوح بيفتح الأساسيات
     return (TIER_RANK[a.tier] || 1) >= (TIER_RANK[need] || 1);
   }
-  // مفيش كود: التجربة بتفتح الرصد بس
-  const t = await trialInfo();
-  return t.active && TRIAL_FEATURES.includes(feature);
+  // من غير كود: الفصول والطلاب والرصد (والرصد في أول عمود بس)
+  return FREE_FEATURES.includes(feature);
 }
 
 /** تفاصيل مفيدة للشاشات المقفولة */
 export async function accessInfo(){
   const a = await getActivation();
-  const t = await trialInfo();
-  return { active: !!a.active, tier: a.tier || null, termLabel: a.termLabel || '', daysLeft: a.daysLeft ?? null, trial: t };
+  return { active: !!a.active, tier: a.tier || null, termLabel: a.termLabel || '', daysLeft: a.daysLeft ?? null, freeColumns: a.active ? Infinity : FREE_COLUMNS };
 }
 
 /** مستوى التفعيل الحالي: 'B' | 'P' | 'S' | null */

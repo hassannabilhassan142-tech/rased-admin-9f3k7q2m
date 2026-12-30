@@ -1,8 +1,8 @@
 // assistant.js — مساعد داخلي أوفلاين: قاعدة أسئلة/أجوبة + بحث بكلمات مفتاحية ومرادفات مصرية
 // فيه hook جاهز لمساعد ذكاء اصطناعي بعدين (من غير أي مكتبة أو مفتاح API دلوقتي)
-import { db } from './db.js';
-import { getSettings, saveSettings } from './db.js';
-import { getLang } from './i18n.js';
+import { db } from './db.js?v=176';
+import { getSettings, saveSettings } from './db.js?v=176';
+import { getLang } from './i18n.js?v=176';
 
 export const SUPPORT_PHONE = '201031006464';   // رقم الدعم (قابل للتغيير من الإعدادات)
 
@@ -108,9 +108,9 @@ const FAQ = [
   {
     id: 'pro', tags: ['سعر', 'كام', 'برو', 'مميزات', 'مدفوع', 'مجاني', '٥٠', '50'],
     q: 'إيه اللي مجاني وإيه اللي مدفوع؟',
-    a: 'في نسخة التجربة: الفصول والطلاب والرصد بس. الأساسي ٥٠ جنيه/ترم بيضيف السجل والطباعة (وفيه المجموع والمتوسط والتقدير). برو ١٠٠ بيضيف الغياب والتحليلات والإكسل والنسخة الاحتياطية والترحيل وكارت الطالب ورابط ولي الأمر والمساعد وإدارة الإعلانات. مدرسة: كود لكل معلم بسعر خاص.',
+    a: 'من غير كود: الفصول والطلاب، والرصد في الأسبوع الأول بس. الأساسي ٥٠ جنيه/ترم بيفتح الرصد كله والسجل والطباعة والغياب. برو ١٠٠ بيضيف التحليلات والإكسل والنسخة الاحتياطية والترحيل وكارت الطالب ورابط ولي الأمر والمساعد وإدارة الإعلانات. مدرسة: كود لكل معلم بسعر خاص.',
     qEn: "What is free and what is paid?",
-    aEn: "In the trial: classes, students and grading only. Basic 50 EGP/term adds the register and printing (with total, average and grade). Pro 100 adds attendance, analytics, Excel, backup, migration, the student card, the parent link, the assistant and ads admin. School: a code per teacher at a special price."
+    aEn: "Without a code: classes, students and grading in the first week only. Basic 50 EGP/term opens the whole grading grid, register printing and attendance. Pro 100 adds analytics, Excel, backup, migration, the student card, the parent link, the assistant and ads admin. School: a code per teacher at a special price."
   },
   {
     id: 'install', tags: ['تثبيت', 'الشاشة الرئيسية', 'افتح', 'ابليكيشن', 'install', 'موبايل'],

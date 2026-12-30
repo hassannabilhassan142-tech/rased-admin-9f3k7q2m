@@ -1,10 +1,13 @@
 // views-sheet.js — كارت الطالب على واتساب + رابط ولي الأمر
-import { loadClass, state } from './store.js';
-import { computeRows, absenceCounts, sortAssessments } from './calc.js';
-import { escapeHtml, toast, modal, fmt, todayISO } from './util.js';
-import { buildStudentCard, shareCard, parentLink } from './card.js';
-import { featureAllowed } from './activation.js';
-import { icon } from './icons.js';
+import { loadClass, state } from './store.js?v=176';
+import { computeRows, absenceCounts, sortAssessments } from './calc.js?v=176';
+import { escapeHtml, toast, modal, fmt, todayISO } from './util.js?v=176';
+import { buildStudentCard, shareCard, parentLink, parentMessage } from './card.js?v=176';
+import { featureAllowed } from './activation.js?v=176';
+import { icon } from './icons.js?v=176';
+import { buildMonthlyReportHtml, monthOptions } from './report.js?v=176';
+import { printRegister } from './print.js?v=176';
+import { t } from './i18n.js?v=176';
 
 export async function renderSheetView(root, classId){
   const allowed = await featureAllowed('card');
@@ -78,14 +81,29 @@ export async function renderSheetView(root, classId){
           <span class="hint">الرابط ده بيوري درجات الطالب للعرض بس — مفيش تعديل.</span>
         </div>`,
       actions: [
-        { label: 'نسخ الرابط', value: 'link' },
-        { label: 'مشاركة الكارت', value: 'share', primary: true }
+        { label: t('act_copy_short'), value: 'link' },
+        { label: t('act_report_short'), value: 'report' },
+        { label: t('act_wa_short'), value: 'wa' },
+        { label: t('act_share_short'), value: 'share', primary: true }
       ],
       onMount(back, close){
         back.querySelector('.actions .btn:first-child').addEventListener('click', async () => {
           try { await navigator.clipboard.writeText(link); toast('الرابط اتنسخ', 'ok'); }
           catch { toast('انسخ الرابط من الخانة'); }
         }, { capture: true });
+        back.querySelectorAll('.actions .btn')[1]?.addEventListener('click', async () => {
+          const months = monthOptions(assessments, attendance);
+          if (!months.length) { toast('مفيش شهور فيها بيانات', 'err'); return; }
+          const { latestNotes } = await import('./notes.js?v=176');
+          const notes = await latestNotes(cls.id);
+          const html = buildMonthlyReportHtml({ cls, students: [student], assessments, grades, attendance, settings: state.settings, month: months[0], notes });
+          printRegister(html);
+        });
+        back.querySelectorAll('.actions .btn')[2]?.addEventListener('click', () => {
+          const msg = parentMessage({ student, cls, rows, absences: abs, settings: state.settings, note: '' });
+          const url = 'https://wa.me/?text=' + encodeURIComponent(msg);
+          window.open(url, '_blank', 'noopener');
+        });
         back.querySelector('.actions .btn:last-child').addEventListener('click', async () => {
           const r = await shareCard(blob, student.name);
           if (r === 'downloaded') toast('الكارت اتنزّل — ابعته على واتساب', 'ok');

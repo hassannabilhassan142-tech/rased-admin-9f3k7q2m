@@ -1,7 +1,7 @@
 // card.js — كارت الطالب (صورة تتشارك على واتساب) + رابط ولي الأمر
-import { t } from './i18n.js';
-import { fmt, fmtDate, todayISO } from './util.js';
-import { gradeLabel } from './calc.js';
+import { t, getLang } from './i18n.js?v=176';
+import { fmt, fmtDate, todayISO } from './util.js?v=176';
+import { gradeLabel } from './calc.js?v=176';
 
 /** بيبني صورة كارت الطالب 1080×1350 ويرجّع Blob */
 export async function buildStudentCard({ student, cls, rows, assessments, absences, settings }){
@@ -168,6 +168,30 @@ export function decodeParentPayload(str){
     const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
     return JSON.parse(new TextDecoder().decode(bytes));
   } catch { return null; }
+}
+
+/** رسالة واتساب جاهزة لولي الأمر: النتيجة + الغياب + ملاحظة (لو موجودة) */
+export function parentMessage({ student, cls, rows, absences, settings, note }){
+  const lines = [];
+  const nm = student.name;
+  const avg = rows.average === null ? '—' : (Math.round(rows.average * 10) / 10);
+  const pct = rows.percent === null ? '—' : (Math.round(rows.percent * 10) / 10) + '%';
+  if (getLang() === 'en'){
+    lines.push(`Report for ${nm} — ${cls?.name || ''}`);
+    if (settings?.school) lines.push(settings.school);
+    lines.push(`Average: ${avg} · Percent: ${pct} · Grade: ${rows.grade || '—'}`);
+    lines.push(`Absences: ${absences}`);
+    if (note) lines.push(`Note: ${note}`);
+    lines.push('— Rased Pro');
+  } else {
+    lines.push(`تقرير ${nm} — ${cls?.name || ''}`);
+    if (settings?.school) lines.push(settings.school);
+    lines.push(`المتوسط: ${avg} · النسبة: ${pct} · التقدير: ${rows.grade || '—'}`);
+    lines.push(`الغياب: ${absences}`);
+    if (note) lines.push(`ملاحظة: ${note}`);
+    lines.push('— رصد برو');
+  }
+  return lines.join('\n');
 }
 
 export function parentLink(data){

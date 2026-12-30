@@ -1,7 +1,7 @@
 // print.js — معاينة وطباعة سجل A4 (بدون نقط فاضية، وبدون تقطيع أسماء)
-import { computeRows, sortStudents, sortAssessments, absenceCounts } from './calc.js';
-import { escapeHtml, fmt, fmtDate, todayISO } from './util.js';
-import { t, getLang } from './i18n.js';
+import { computeRows, sortStudents, sortAssessments, absenceCounts } from './calc.js?v=176';
+import { escapeHtml, fmt, fmtDate, todayISO } from './util.js?v=176';
+import { t, getLang } from './i18n.js?v=176';
 
 /** قيمة نصية معزولة الاتجاه: في الإنجليزي بتتقرا LTR فالأقواس تطلع صح */
 const V = (v) => {
@@ -84,7 +84,7 @@ export function buildRegisterHtml({ cls, students, assessments, grades, attendan
           ${pageRows.map((r, i) => `
             <tr>
               <td>${startIndex + i + 1}</td>
-              <td class="nm">${escapeHtml(r.student.name)}</td>
+              <td class="nm" title="${escapeHtml(r.student.name)}">${escapeHtml(r.student.name)}</td>
               ${r.cells.map(c => {
                 const isAbs = absent && absent.get && absent.get(r.student.id) && absent.get(r.student.id).has(c.aid);
                 const sh = shades && shades.get && shades.get(r.student.id) && shades.get(r.student.id).get(c.aid);
@@ -116,7 +116,7 @@ export function buildRegisterHtml({ cls, students, assessments, grades, attendan
 }
 
 export function printRegister(html){
-  import('./telemetry.js').then(m => m.track('print_register')).catch(() => {});
+  import('./telemetry.js?v=176').then(m => m.track('print_register')).catch(() => {});
   const root = document.getElementById('print-root');
   root.innerHTML = html;   // الورق بيطلع طبق الأصل — مفيش أي علامة مائية
   const done = () => { window.removeEventListener('afterprint', done); root.innerHTML = ''; };
