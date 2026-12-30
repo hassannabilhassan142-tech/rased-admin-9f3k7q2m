@@ -1,12 +1,12 @@
 // views-students.js — إدارة طلاب الفصل: إضافة، تعديل، حذف، لصق قايمة، استيراد ملف
-import { db } from './db.js?v=176';
-import { state, loadClass, invalidate } from './store.js?v=176';
-import { escapeHtml, toast, modal, confirmDialog, promptDialog, pickFile, readTextFile, sortArabic, flashSaved } from './util.js?v=176';
+import { db } from './db.js?v=189';
+import { state, loadClass, invalidate } from './store.js?v=189';
+import { escapeHtml, toast, modal, confirmDialog, promptDialog, pickFile, readTextFile, sortArabic, flashSaved } from './util.js?v=189';
 
 const digits = v => String(v || '').replace(/\D/g, '');
-import { speechSupported, listenOnce, parseSpokenEntry } from './voice.js?v=176';
-import { icon } from './icons.js?v=176';
-import { t, getLang } from './i18n.js?v=176';
+import { speechSupported, listenOnce, parseSpokenEntry } from './voice.js?v=189';
+import { icon } from './icons.js?v=189';
+import { t, getLang } from './i18n.js?v=189';
 
 function parseNames(text){
   return String(text || '')
@@ -59,7 +59,7 @@ export async function renderStudentsView(root, classId){
   draw();
 
   root.querySelector('#copy-class')?.addEventListener('click', async () => {
-    const { db } = await import('./db.js?v=176');
+    const { db } = await import('./db.js?v=189');
     const all = await db.all('classes');
     const others = all.filter(c => c.id !== classId);
     if (!others.length) { toast(t('copy_class_none'), 'err'); return; }
@@ -166,7 +166,7 @@ export async function renderStudentsView(root, classId){
     let names = [], seats = [];
     if (isXlsx){
       try {
-        const { parseXlsx, namesFromRows } = await import('./xlsximp.js?v=176');
+        const { parseXlsx, namesFromRows } = await import('./xlsximp.js?v=189');
         const rows = await parseXlsx(await file.arrayBuffer());
         const got = namesFromRows(rows);
         names = got.names; seats = got.seats;
@@ -226,7 +226,7 @@ export async function renderStudentsView(root, classId){
       await refresh(root, classId);
     }
     if (btn.dataset.act === 'note') {
-      const { notesFor, addNote, deleteNote } = await import('./notes.js?v=176');
+      const { notesFor, addNote, deleteNote } = await import('./notes.js?v=189');
       const list0 = await notesFor(id);
       const QUICK = [t('note_q_good'), t('note_q_talk'), t('note_q_absent'), t('note_q_homework')];
       let text = '';

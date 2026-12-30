@@ -1,6 +1,6 @@
 // calc.js — حسابات المتوسطات والمجاميع والتقديرات (كلها من الأرقام الفعلية)
-import { t } from './i18n.js?v=176';
-import { toNum } from './util.js?v=176';
+import { t } from './i18n.js?v=189';
+import { toNum } from './util.js?v=189';
 
 export const ATT_STATUS = {
   present: { label: 'حاضر', short: '✓' },

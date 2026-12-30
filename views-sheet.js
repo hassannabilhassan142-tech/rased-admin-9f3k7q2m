@@ -1,13 +1,13 @@
 // views-sheet.js — كارت الطالب على واتساب + رابط ولي الأمر
-import { loadClass, state } from './store.js?v=176';
-import { computeRows, absenceCounts, sortAssessments } from './calc.js?v=176';
-import { escapeHtml, toast, modal, fmt, todayISO } from './util.js?v=176';
-import { buildStudentCard, shareCard, parentLink, parentMessage } from './card.js?v=176';
-import { featureAllowed } from './activation.js?v=176';
-import { icon } from './icons.js?v=176';
-import { buildMonthlyReportHtml, monthOptions } from './report.js?v=176';
-import { printRegister } from './print.js?v=176';
-import { t } from './i18n.js?v=176';
+import { loadClass, state } from './store.js?v=189';
+import { computeRows, absenceCounts, sortAssessments } from './calc.js?v=189';
+import { escapeHtml, toast, modal, fmt, todayISO } from './util.js?v=189';
+import { buildStudentCard, shareCard, parentLink, parentMessage } from './card.js?v=189';
+import { featureAllowed } from './activation.js?v=189';
+import { icon } from './icons.js?v=189';
+import { buildMonthlyReportHtml, monthOptions } from './report.js?v=189';
+import { printRegister } from './print.js?v=189';
+import { t } from './i18n.js?v=189';
 
 export async function renderSheetView(root, classId){
   const allowed = await featureAllowed('card');
@@ -94,7 +94,7 @@ export async function renderSheetView(root, classId){
         back.querySelectorAll('.actions .btn')[1]?.addEventListener('click', async () => {
           const months = monthOptions(assessments, attendance);
           if (!months.length) { toast('مفيش شهور فيها بيانات', 'err'); return; }
-          const { latestNotes } = await import('./notes.js?v=176');
+          const { latestNotes } = await import('./notes.js?v=189');
           const notes = await latestNotes(cls.id);
           const html = buildMonthlyReportHtml({ cls, students: [student], assessments, grades, attendance, settings: state.settings, month: months[0], notes });
           printRegister(html);

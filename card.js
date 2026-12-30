@@ -1,7 +1,7 @@
 // card.js — كارت الطالب (صورة تتشارك على واتساب) + رابط ولي الأمر
-import { t, getLang } from './i18n.js?v=176';
-import { fmt, fmtDate, todayISO } from './util.js?v=176';
-import { gradeLabel } from './calc.js?v=176';
+import { t, getLang } from './i18n.js?v=189';
+import { fmt, fmtDate, todayISO } from './util.js?v=189';
+import { gradeLabel } from './calc.js?v=189';
 
 /** بيبني صورة كارت الطالب 1080×1350 ويرجّع Blob */
 export async function buildStudentCard({ student, cls, rows, assessments, absences, settings }){

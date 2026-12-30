@@ -1,9 +1,9 @@
 // activation.js — نظام أكواد التفعيل
 // الكود الجديد: RSD2-XXXX-XXXX-XX  (يتحقق منه أوفلاين بدون إنترنت)
 // الكود القديم: RSD-XXXX-XXXX      (بيتقبل ويتحول لكود جديد، عشان حق اللي دفع ما يروحش)
-import { db, getSettings, saveSettings } from './db.js?v=176';
-import { WORKER_URL } from './api.js?v=176';
-import { FEATURE_TIER, FREE_FEATURES as FREE_TIER_FEATURES, TIER_RANK, FREE_COLUMNS } from './pricing.js?v=176';
+import { db, getSettings, saveSettings } from './db.js?v=189';
+import { WORKER_URL } from './api.js?v=189';
+import { FEATURE_TIER, FREE_FEATURES as FREE_TIER_FEATURES, TIER_RANK, FREE_COLUMNS } from './pricing.js?v=189';
 
 const DEVICE_KEY = 'rased-device-id';   // نفس المفتاح اللي في api.js — رقم جهاز واحد للتطبيق كله
 const DEMO_KEY = 'rased-demo';
@@ -175,7 +175,7 @@ export async function activate(rawCode, turnstile){
 export async function deactivate(){
   const s = await getSettings();
   const { activation, ...rest } = s;
-  const { db } = await import('./db.js?v=176');
+  const { db } = await import('./db.js?v=189');
   await db.put('settings', { ...rest, k: 'app' });   // كتابة مباشرة: بتشيل التفعيل فعلاً
   return true;
 }
