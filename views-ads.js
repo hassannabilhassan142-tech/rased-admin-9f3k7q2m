@@ -1,8 +1,8 @@
 // views-ads.js — شاشة إدارة الإعلانات (محمية بـPIN) + عدّادات
-import { loadAds, saveAds, adStats, exportAdsJson } from './ads.js?v=189';
-import { getSettings, saveSettings } from './db.js?v=189';
-import { escapeHtml, toast, modal, promptDialog, confirmDialog, downloadBlob, todayISO, flashSaved } from './util.js?v=189';
-import { icon } from './icons.js?v=189';
+import { loadAds, saveAds, adStats, exportAdsJson } from './ads.js?v=197';
+import { getSettings, saveSettings } from './db.js?v=197';
+import { escapeHtml, toast, modal, promptDialog, confirmDialog, downloadBlob, todayISO, flashSaved } from './util.js?v=197';
+import { icon } from './icons.js?v=197';
 
 const DEFAULT_PIN = '1234';
 let unlocked = false;          // الرمز اتأكد في الشاشة نفسها
@@ -44,14 +44,14 @@ export async function renderAdsAdmin(root){
   if (!unlocked) { pinScreen(root); return; }
   // بعد الرمز: هل الباقة بتسمح بإدارة الإعلانات؟
   try {
-    const { accessInfo } = await import('./activation.js?v=189');
-    const { FEATURE_TIER, PRICES } = await import('./pricing.js?v=189');
+    const { accessInfo } = await import('./activation.js?v=197');
+    const { FEATURE_TIER, PRICES } = await import('./pricing.js?v=197');
     const info = await accessInfo();
     const need = FEATURE_TIER.ads || 'P';
     const rank = { B: 1, P: 2, S: 3 };
     const allowed = info.active && (rank[info.tier] || 0) >= (rank[need] || 2);
     if (!allowed) {
-      const { lockedHtml } = await import('./gate.js?v=189');
+      const { lockedHtml } = await import('./gate.js?v=197');
       root.innerHTML = await lockedHtml('ads', { back: '#/more' });
       return;
     }

@@ -1,8 +1,8 @@
 // assistant.js — مساعد داخلي أوفلاين: قاعدة أسئلة/أجوبة + بحث بكلمات مفتاحية ومرادفات مصرية
 // فيه hook جاهز لمساعد ذكاء اصطناعي بعدين (من غير أي مكتبة أو مفتاح API دلوقتي)
-import { db } from './db.js?v=189';
-import { getSettings, saveSettings } from './db.js?v=189';
-import { getLang } from './i18n.js?v=189';
+import { db } from './db.js?v=197';
+import { getSettings, saveSettings } from './db.js?v=197';
+import { getLang } from './i18n.js?v=197';
 
 export const SUPPORT_PHONE = '201031006464';   // رقم الدعم (قابل للتغيير من الإعدادات)
 

@@ -1,5 +1,5 @@
 // store.js — حالة التطبيق في الذاكرة + قراءة مُفهرسة من IndexedDB (بدون قراءة كل البيانات)
-import { db, getSettings } from './db.js?v=189';
+import { db, getSettings } from './db.js?v=197';
 
 export const state = {
   settings: null,

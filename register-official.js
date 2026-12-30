@@ -1,9 +1,9 @@
 // register-official.js — السجل الرسمي زي برنامج رصد القديم (v581) بالحرف.
 // ابتدائي: ١٣ صفحة — غلاف، ٥ صفحات درجات (٤ أسابيع في الصفحة)، ٥ صفحات غياب، غياب كل يوم، محضر غلق.
 // إعدادي: ١٤ صفحة — غلاف، محضر فتح، (غياب + درجات) × ٥، غياب كل يوم، محضر غلق.
-import { planFor } from './defaults.js?v=189';
-import { sortStudents } from './calc.js?v=189';
-import { escapeHtml, fmt } from './util.js?v=189';
+import { planFor } from './defaults.js?v=197';
+import { sortStudents } from './calc.js?v=197';
+import { escapeHtml, fmt } from './util.js?v=197';
 
 const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 const ar = n => String(n === null || n === undefined ? '' : n).replace(/[0-9]/g, d => AR[+d]);

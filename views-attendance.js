@@ -1,11 +1,11 @@
 // views-attendance.js — تسجيل الغياب: «كل الفصل حاضر» بضغطة + تحديد الغايبين
-import { db } from './db.js?v=189';
-import { loadClass, invalidate } from './store.js?v=189';
-import { escapeHtml, toast, todayISO, fmtDate, fmtDay, confirmDialog, flashSaved } from './util.js?v=189';
-import { ATT_STATUS } from './calc.js?v=189';
-import { icon } from './icons.js?v=189';
-import { t } from './i18n.js?v=189';
-import { classSwitcherHtml, bindClassSwitcher } from './clsswitch.js?v=189';
+import { db } from './db.js?v=197';
+import { loadClass, invalidate } from './store.js?v=197';
+import { escapeHtml, toast, todayISO, fmtDate, fmtDay, confirmDialog, flashSaved } from './util.js?v=197';
+import { ATT_STATUS } from './calc.js?v=197';
+import { icon } from './icons.js?v=197';
+import { t } from './i18n.js?v=197';
+import { classSwitcherHtml, bindClassSwitcher } from './clsswitch.js?v=197';
 
 export async function renderAttendanceView(root, classId){
   const data = await loadClass(classId, { force: true });
@@ -126,7 +126,7 @@ export async function renderAttendanceView(root, classId){
     }
     const rows = students.map(s => ({ id: `${classId}::${date}::${s.id}`, classId, date, studentId: s.id, status: 'present', at: Date.now() }));
     await db.bulkPut('attendance', rows);
-    import('./telemetry.js?v=189').then(m => m.track('attendance_saved')).catch(() => {});
+    import('./telemetry.js?v=197').then(m => m.track('attendance_saved')).catch(() => {});
     rows.forEach(r => statusOf.set(r.studentId, 'present'));
     invalidate(classId);
     flashSaved();

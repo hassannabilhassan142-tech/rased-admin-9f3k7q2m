@@ -1,8 +1,8 @@
 // views-parent.js — صفحة ولي الأمر: قراءة فقط من رابط، بدون أي تعديل
-import { t } from './i18n.js?v=189';
-import { escapeHtml, fmt, fmtDate } from './util.js?v=189';
-import { decodeParentPayload } from './card.js?v=189';
-import { icon } from './icons.js?v=189';
+import { t } from './i18n.js?v=197';
+import { escapeHtml, fmt, fmtDate } from './util.js?v=197';
+import { decodeParentPayload } from './card.js?v=197';
+import { icon } from './icons.js?v=197';
 
 export function renderParentView(root, payloadStr){
   const data = decodeParentPayload(payloadStr);

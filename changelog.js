@@ -1,5 +1,5 @@
 // changelog.js — سجل تعديلات الدرجات (على الجهاز، بدون أي سيرفر)
-import { db } from './db.js?v=189';
+import { db } from './db.js?v=197';
 
 const MAX = 400;
 

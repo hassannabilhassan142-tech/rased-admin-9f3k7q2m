@@ -1,5 +1,5 @@
 // telemetry.js — أحداث الاستخدام (للنشاط المباشر في لوحة الأدمن). مفيش أي بيانات طلاب: أسماء وأرقام المعلمين وأعداد بس.
-import { WORKER_URL, deviceCode, fetchWithTimeout } from './api.js?v=189';
+import { WORKER_URL, deviceCode, fetchWithTimeout } from './api.js?v=197';
 
 const Q = 'rased-events-queue';
 const MAX = 200;

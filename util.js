@@ -49,7 +49,7 @@ export function fileStamp(d = new Date()){
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 }
 
-import { getLang } from './i18n.js?v=189';
+import { getLang } from './i18n.js?v=197';
 
 const EN_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const EN_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
