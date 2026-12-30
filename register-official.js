@@ -22,6 +22,16 @@ function head(settings){
     <div class="rg-col"><span>مديرية التربية والتعليم بـ</span><b>${V(settings.directorate) || '…………………'}</b></div>
   </div>`;
 }
+function stackHead(settings){
+  // مطابق للورقة الرسمية: تلات لافتات متراكبة فوق يمين — التربية / ادارة / مدرسة — والقيمة جنب كل واحدة
+  const sch = V(String(settings.school || '').replace(/^\s*مدرسة\s+/, ''));
+  return `<div class="rg-stack">
+    <div class="rg-hl"><span>التربية</span><b>${V(settings.directorate) || '…………………'}</b></div>
+    <div class="rg-hl"><span>ادارة</span><b>${V(settings.administration) || '…………………'}</b></div>
+    <div class="rg-hl"><span>مدرسة</span><b>${sch || '…………………'}</b></div>
+  </div>`;
+}
+
 const sig = () => `<div class="rg-sig"><span>معلم المادة</span><span>موجه المادة</span><span>مدير المدرسة</span></div>`;
 
 /** بيانات الطلاب وأعمدتهم جاهزة للرسم */
@@ -60,7 +70,7 @@ function attendanceSheet({ cls, settings, prep, group, withTotals }){
   const status = (sid, date) => { const r = att.find(x => x.studentId === sid && x.date === date); return r ? r.status : null; };
   const totalOf = (sid, kind) => att.filter(r => r.studentId === sid && r.status === kind).length;
   return `<section class="rg-page">
-    ${head(settings)}
+    ${stackHead(settings)}
     <h2 class="rg-title">سجل رصد غياب فصل</h2>
     <table class="rg-table rg-att">
       <thead>
@@ -84,7 +94,6 @@ function attendanceSheet({ cls, settings, prep, group, withTotals }){
         </tr>`).join('')}
       </tbody>
     </table>
-    ${sig()}
     <div class="rg-foot">${V(cls.name)} · ${V(cls.subject)} · ${V(cls.grade)}</div>
   </section>`;
 }
@@ -99,7 +108,7 @@ function gradesSheet({ cls, settings, prep, group }){
     return any ? sum : null;
   };
   return `<section class="rg-page">
-    ${head(settings)}
+    ${stackHead(settings)}
     <h2 class="rg-title">سجل رصد درجات فصل</h2>
     <table class="rg-table rg-gr">
       <thead>
@@ -123,7 +132,6 @@ function gradesSheet({ cls, settings, prep, group }){
         </tr>`).join('')}
       </tbody>
     </table>
-    ${sig()}
     <div class="rg-foot">${V(cls.name)} · ${V(cls.subject)} · ${V(cls.grade)}</div>
   </section>`;
 }
@@ -141,7 +149,7 @@ function finalSheet({ cls, settings, prep }){
   const examSum = sid => { const a = examVal(sid, 0), b = examVal(sid, 1); return (a === null && b === null) ? null : (a || 0) + (b || 0); };
   const absDays = sid => att.filter(r => r.studentId === sid && (r.status === 'absent' || r.status === 'excused')).length;
   return `<section class="rg-page">
-    ${head(settings)}
+    ${stackHead(settings)}
     <h2 class="rg-title">سجل رصد درجات فصل</h2>
     <table class="rg-table rg-gr">
       <thead>
@@ -190,7 +198,6 @@ function finalSheet({ cls, settings, prep }){
         }).join('')}
       </tbody>
     </table>
-    ${sig()}
   </section>`;
 }
 
@@ -209,17 +216,21 @@ function coverPage({ cls, settings, plan }){
 }
 
 function openRecordPage({ cls, settings }){
-  const today = new Date();
+  // مطابق للورقة الرسمية: مفيش هيدر فوق العنوان، التاريخ بيتكتب بالإيد، واللجنة ٤ وظائف
+  const y = String(settings.year || '').match(/\d{4}/);
+  const startYear = y ? y[0] : '…………';
   return `<section class="rg-page">
-    <div class="rg-top">مديرية التربية والتعليم بـ ${V(settings.directorate) || '…………………'}</div>
     <h2 class="rg-title">محضر فتح سجل</h2>
-    <p class="rg-body">إنه في يوم …………… الموافق ${ar(today.getDate())} / ${ar(today.getMonth() + 1)} / ${ar(today.getFullYear())}م وبمعرفة اللجنة المشكلة لهذا الغرض تم اعتماد السجل العام الدراسي ${V(settings.year) || '…………'}م، وذلك بعد التأكد من صلاحيته وجاهزيته للعمل به من تاريخه.</p>
+    <p class="rg-body">إنه في يوم …………… الموافق ……… / ……… / ${ar(startYear)}م وبمعرفة اللجنة المشكلة لهذا الغرض تم اعتماد السجل العام الدراسي ${V(settings.year) || '…………'}م، وذلك بعد التأكد من صلاحيته وجاهزيته للعمل به من تاريخه.</p>
     <p class="rg-body">والذي يبدأ العمل به من (١) وينتهي العمل به عند س ( ) وقد تم ترقيمه وختمه بخاتم المدرسة.</p>
     <table class="rg-table rg-committee">
-      <thead><tr><th class="rg-no">م</th><th>الاسم</th><th>الوظيفة</th><th>التوقيع</th></tr></thead>
+      <thead>
+        <tr><th colspan="4" style="text-align:center;font-weight:700">أعضاء اللجنة</th></tr>
+        <tr><th class="rg-no">م</th><th>الاسم</th><th>الوظيفة</th><th>التوقيع</th></tr>
+      </thead>
       <tbody>${[1, 2, 3].map(i => `<tr><td class="rg-no">${ar(i)}-</td><td></td><td></td><td></td></tr>`).join('')}</tbody>
     </table>
-    ${sig()}
+    <div class="rg-sig"><span>معلم المادة</span><span>موجه المادة</span><span>وكيل المدرسة</span><span>مدير المدرسة</span></div>
   </section>`;
 }
 
@@ -268,6 +279,10 @@ export const REGISTER_CSS = `
 .rg-days{width:10mm;font-size:5.6pt}
 .rg-body{font-size:10pt;line-height:2;margin:0 0 4mm}
 .rg-committee td{height:10mm}
+.rg-stack{display:flex;flex-direction:column;align-items:flex-start;gap:1.2mm;font-size:9pt;line-height:1.5}
+.rg-stack .rg-hl{display:flex;gap:2mm;align-items:baseline}
+.rg-stack .rg-hl span{font-weight:700;min-width:16mm}
+.rg-stack .rg-hl b{font-weight:400;border-bottom:.4pt solid #333;min-width:52mm;padding:0 1mm}
 .rg-sig{display:flex;justify-content:space-between;margin-top:6mm;font-size:9pt}
 .rg-note{font-size:8pt;color:#444;margin-top:2mm}
 .rg-foot{margin-top:auto;font-size:7.5pt;color:#666;text-align:center;padding-top:3mm}

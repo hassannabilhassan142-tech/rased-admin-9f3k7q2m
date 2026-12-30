@@ -152,13 +152,23 @@ export async function renderGradeView(root, classId){
 
   // إدخال بالصوت: «اسم الطالب والدرجة» → مراجعة → حفظ
   root.querySelector('#mic')?.addEventListener('click', () => {
-    if (!speechSupported()) { toast('المتصفح ده مش بيدعم الإدخال بالصوت. اكتب الدرجة عادي.', 'err'); return; }
+    // مفيش سكوت: أي حالة تمنع الإدخال بالصوت لازم تطلع رسالة واضحة
+    if (!speechSupported()) { toast('المتصفح ده مش بيدعم الإدخال بالصوت — اكتب الدرجة عادي.', 'err', 4000); return; }
+    const micFail = (code) => {
+      const c = String(code || '');
+      if (c === 'not-allowed' || c === 'service-not-allowed') toast('لازم تسمح للميكروفون من إعدادات المتصفح — وبعدها جرّب تاني.', 'err', 4500);
+      else if (c === 'audio-capture') toast('مفيش ميكروفون متاح على الجهاز — اكتب الدرجة عادي.', 'err', 4500);
+      else if (c === 'network') toast('الإنترنت مقطوع، والتعرف على الصوت محتاج نت — اكتب الدرجة عادي.', 'err', 4500);
+      else toast('مسمعتش بوضوح — جرّب تاني أو اكتب الدرجة عادي.', 'err', 4000);
+    };
     toast('اتكلم: اسم الطالب والدرجة — مثال: محمد أحمد خمسة وعشرين');
-    listenOnce({
-      onPartial: t => toast('بيسجل: ' + t),
-      onResult: t => voiceConfirm(root, cls, students, assessments, t),
-      onError: e => toast(e === 'not-allowed' ? 'لازم تسمح للميكروفون من إعدادات المتصفح' : 'مسمعتش بوضوح — جرّب تاني', 'err')
-    });
+    try {
+      listenOnce({
+        onPartial: t => toast('بيسجل: ' + t),
+        onResult: t => voiceConfirm(root, cls, students, assessments, t),
+        onError: e => micFail(e)
+      });
+    } catch (err) { micFail(err && err.name); }
   });
 
   if (!students.length) {
