@@ -80,7 +80,7 @@ function attendanceSheet({ cls, settings, prep, group, withTotals }){
           <td class="rg-no">${ar(i + 1)}</td>
           <td class="rg-nm">${V(st.name)}</td>
           ${weeks.map(wk => wk.dates.length ? wk.dates.map(dt => { const s = status(st.id, dt); return `<td>${s === 'absent' ? 'غ' : s === 'excused' ? 'ب' : s === 'present' ? '✓' : ''}</td>`; }).join('') : `<td></td>`).join('')}
-          ${withTotals ? `<td>${ar(totalOf(st.id, 'excused') || 0)}</td><td>${ar(totalOf(st.id, 'absent') || 0)}</td><td>${ar((totalOf(st.id, 'excused') || 0) + (totalOf(st.id, 'absent') || 0))}</td>` : ''}
+          ${withTotals ? (()=>{ const ex = totalOf(st.id, 'excused'), ab = totalOf(st.id, 'absent'); return (ex + ab) === 0 ? '<td></td><td></td><td></td>' : `<td>${ar(ex)}</td><td>${ar(ab)}</td><td>${ar(ex + ab)}</td>`; })() : ''}
         </tr>`).join('')}
       </tbody>
     </table>
@@ -271,5 +271,9 @@ export const REGISTER_CSS = `
 .rg-sig{display:flex;justify-content:space-between;margin-top:6mm;font-size:9pt}
 .rg-note{font-size:8pt;color:#444;margin-top:2mm}
 .rg-foot{margin-top:auto;font-size:7.5pt;color:#666;text-align:center;padding-top:3mm}
-@media print{ @page{size:A4 portrait;margin:0} .rg-doc{background:#fff} }
+/* على الشاشة: المعاينة بتتصغّر لجوه الشاشة، والطباعة بتفضل A4 كامل */
+.sheet-preview .rg-doc{zoom:.42}
+.sheet-preview .rg-page{page-break-after:auto; margin:0 auto 6mm; box-shadow:0 1px 6px rgba(0,0,0,.12)}
+@supports not (zoom:1){ .sheet-preview .rg-doc{transform:scale(.42); transform-origin:top right} }
+@media print{ @page{size:A4 portrait;margin:0} .rg-doc{background:#fff; zoom:1 !important} .rg-page{box-shadow:none} }
 `;

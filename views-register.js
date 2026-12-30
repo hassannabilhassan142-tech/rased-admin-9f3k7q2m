@@ -95,7 +95,7 @@ export async function renderRegisterView(root, classId){
       return;
     }
     preview.innerHTML = registerHtml();
-    const page = preview.querySelector('.reg-page') || preview.querySelector('.rg-page');
+    const page = preview.querySelector('.reg-page');
     if (page) {
       const scale = Math.min(1, (preview.clientWidth - 24) / 780);
       page.style.transformOrigin = 'top center';
@@ -136,9 +136,12 @@ export async function renderRegisterView(root, classId){
 
   root.querySelector('#btn-excel')?.addEventListener('click', () => {
     if (!students.length) { toast('مفيش طلاب في الفصل', 'err'); return; }
-    const { blob, filename } = exportClassExcel({ cls, students, assessments, grades, attendance, settings: state.settings, absent: data.absent, shades: data.shades });
-    downloadBlob(blob, filename);
-    toast('ملف الإكسل اتنزّل بمعادلات حقيقية', 'ok');
+    try {
+      toast('جاري التصدير…');
+      const { blob, filename } = exportClassExcel({ cls, students, assessments, grades, attendance, settings: state.settings, absent: data.absent, shades: data.shades });
+      downloadBlob(blob, filename);
+      toast('الإكسل اتنزّل — فيه معادلات حقيقية', 'ok');
+    } catch (err) { toast('التصدير ماحصلش: ' + (err && err.message ? err.message : 'خطأ غير معروف'), 'err', 5000); }
   });
 
   gradeChanges(classId, 20).then(list => {
@@ -162,9 +165,12 @@ export async function renderRegisterView(root, classId){
   root.querySelector('#btn-excel-control')?.addEventListener('click', () => {
     if (!students.length) { toast('مفيش طلاب في الفصل', 'err'); return; }
     const noSeat = students.filter(s => !(Number(s.seat) > 0)).length;
-    const { blob, filename } = exportClassExcel({ cls, students, assessments, grades, attendance, settings: state.settings, order: 'control' });
-    downloadBlob(blob, filename);
-    toast(noSeat ? t('reg_excel_control_noseat').replace('{n}', noSeat) : t('reg_excel_control_ok'), noSeat ? 'warn' : 'ok', 3600);
+    try {
+      toast('جاري التصدير…');
+      const { blob, filename } = exportClassExcel({ cls, students, assessments, grades, attendance, settings: state.settings, order: 'control' });
+      downloadBlob(blob, filename);
+      toast(noSeat ? t('reg_excel_control_noseat').replace('{n}', noSeat) : t('reg_excel_control_ok'), noSeat ? 'warn' : 'ok', 3600);
+    } catch (err) { toast('التصدير ماحصلش: ' + (err && err.message ? err.message : 'خطأ غير معروف'), 'err', 5000); }
   });
 
   root.querySelector('#btn-check').addEventListener('click', () => {

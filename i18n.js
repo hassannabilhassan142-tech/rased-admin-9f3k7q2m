@@ -231,6 +231,77 @@ const DICT = {
   }
 };
 
+// مفاتيح مستوردة تلقائيًا من النسخة التانية
+Object.assign(DICT.ar, {
+  dup_col_ok: "ضيفه برضه",
+  dup_col_title: "عمود مكرر",
+  glog_cleared: "اتمسحت",
+  glog_loading: "جارٍ التحميل…",
+  glog_none: "مفيش تعديلات مسجّلة",
+  glog_sub: "آخر ٢٠ تعديل على درجات الفصل — مين الدرجة اتغيرت وإمتى",
+  glog_title: "سجل تعديلات الدرجات",
+  grade_search_none: "مفيش طالب بالاسم ده",
+  grade_search_ph: "ابحث باسم الطالب",
+  reg_excel_control: "تصدير بترتيب الكنترول",
+  reg_excel_control_noseat: "اتنزّل بترتيب الكنترول — {n} طالب من غير رقم جلوس اتحطوا في الآخر",
+  reg_excel_control_ok: "اتنزّل بترتيب الكنترول وبأرقام الجلوس",
+  rep_abs_dates: "تواريخ الغياب",
+  rep_abs_days: "أيام الغياب",
+  rep_all_btn: "تقارير الشهر للفصل",
+  rep_avg: "المتوسط",
+  rep_col: "عمود الدرجة",
+  rep_max: "من",
+  rep_month: "الشهر",
+  rep_month_title: "تقرير شهري لولي الأمر",
+  rep_no_cols: "مفيش درجات مسجّلة في الشهر ده",
+  rep_none: "مفيش",
+  rep_note: "ملاحظة المعلم",
+  rep_num: "م",
+  rep_page_of: "صفحة",
+  rep_parent: "توقيع ولي الأمر",
+  rep_pct: "النسبة",
+  rep_seat: "رقم الجلوس",
+  rep_student: "اسم الطالب",
+  rep_total: "المجموع",
+  rep_value: "الدرجة"
+});
+Object.assign(DICT.en, {
+  dup_col_ok: "Add it anyway",
+  dup_col_title: "Duplicate column",
+  glog_cleared: "cleared",
+  glog_loading: "Loading…",
+  glog_none: "No changes recorded",
+  glog_sub: "Last 20 changes in this class — what changed and when",
+  glog_title: "Grade change log",
+  grade_search_none: "No student with that name",
+  grade_search_ph: "Search by student name",
+  reg_excel_control: "Export in control order",
+  reg_excel_control_noseat: "Exported in control order — {n} students without a seat number went last",
+  reg_excel_control_ok: "Exported in control order with seat numbers",
+  rep_abs_dates: "Absence dates",
+  rep_abs_days: "Absence days",
+  rep_all_btn: "Class monthly reports",
+  rep_avg: "Average",
+  rep_col: "Grade column",
+  rep_max: "Out of",
+  rep_month: "Month",
+  rep_month_title: "Monthly report for the parent",
+  rep_no_cols: "No marks recorded this month",
+  rep_none: "None",
+  rep_note: "Teacher note",
+  rep_num: "#",
+  rep_page_of: "Page",
+  rep_parent: "Parent signature",
+  rep_pct: "%",
+  rep_seat: "Seat number",
+  rep_student: "Student",
+  rep_total: "Total",
+  rep_value: "Mark"
+});
+
+
+
+
 export const LANGS = [{ code: 'ar', label: 'عربي', dir: 'rtl' }, { code: 'en', label: 'English', dir: 'ltr' }];
 let lang = 'ar';
 

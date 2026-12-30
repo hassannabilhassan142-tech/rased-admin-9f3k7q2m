@@ -387,3 +387,8 @@ html[dir="ltr"] .gridbox::after{background:linear-gradient(to right, rgba(14,85,
 /* خانة اتكتبت بس مااتحفظتش */
 .cell.unsaved{box-shadow:inset 0 0 0 2px var(--err); background:var(--err-soft)}
 .cell.unsaved::after{content:'!'; position:absolute; inset-inline-end:2px; top:2px; font-size:10px; font-weight:700; color:var(--err)}
+
+/* الوضع الليلي: عمود الاسم لازم يبان واضح */
+html[data-theme="dark"] table.grid td.name-col{color:#EAF3F4}
+html[data-theme="dark"] table.grid td.name-col .muted,
+html[data-theme="dark"] table.grid td.name-col .tiny{color:#A9C3C8}

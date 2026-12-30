@@ -527,6 +527,17 @@ export async function renderGradeView(root, classId){
       flashSaved();
     }
 
+    let padSaveT = null, padSaveTag = '';
+    function padCommit(el){
+      const r = Number(el.dataset.r), c = Number(el.dataset.c), tag = r + ':' + c;
+      const val = el.value;
+      const cell = el.closest('.cell');
+      cell?.classList.add('unsaved'); cell?.setAttribute('data-unsaved', '1');
+      if (tag !== padSaveTag){ clearTimeout(padSaveT); padSaveTag = tag; }
+      clearTimeout(padSaveT);
+      padSaveT = setTimeout(() => { commitCell(r, c, val).catch(() => {}); }, 350);
+    }
+
     pad.addEventListener('click', e => {
       const k = e.target.closest('.np-key');
       if (!k) return;
@@ -552,6 +563,7 @@ export async function renderGradeView(root, classId){
       }
       fire(el, 'input');
       try { el.setSelectionRange(el.value.length, el.value.length); } catch {}
+      padCommit(el);
     });
     btn.addEventListener('click', () => {
       on = !on;
@@ -709,7 +721,6 @@ export async function renderGradeView(root, classId){
     setGrade(cls.id, rs.st.id, a.id, res.empty ? null : res.value);
     logGradeChange({ classId: cls.id, studentId: rs.st.id, studentName: rs.st.name, aid: a.id, columnTitle: a.title, from: prevValue, to: res.empty ? null : res.value }).catch(() => {});
     track('grade_saved');
-    flashSaved();
     const shadeTxt = rs.shade && rs.shade.get(c);
     const cellEl = tbody.querySelector(`.cell input[data-r="${r}"][data-c="${c}"]`)?.closest('.cell');
     try {
@@ -717,6 +728,7 @@ export async function renderGradeView(root, classId){
       else await db.putVerified('grades', { id: recId, aid: a.id, sid: rs.st.id, value: res.empty ? null : res.value, ...(shadeTxt ? { shade: shadeTxt } : {}), at: Date.now() });
       cellEl?.classList.remove('unsaved');
       cellEl?.removeAttribute('data-unsaved');
+      flashSaved();
     } catch (err) {
       // الحفظ فشل: بنسجّله في الطابور، بنقولها بصراحة، وبنعلّم الخانة
       if (res.empty && !shadeTxt) pendingWrites.set(recId, { row: null });
