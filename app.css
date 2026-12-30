@@ -360,3 +360,30 @@ body{color:var(--adm-ink)}
 .adm-empty .big{font-size:34px;margin-bottom:8px}
 .adm-skel{height:78px;border-radius:16px;background:linear-gradient(90deg,#122830,#173440,#122830);background-size:200% 100%;animation:admsk 1.2s linear infinite;margin-bottom:10px}
 @keyframes admsk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ---------- شريط مجموعات الأسابيع (سجل الوزارة) ---------- */
+.blkbar{display:flex; gap:6px; overflow-x:auto; padding:0 12px 10px; scrollbar-width:none}
+.blkbar::-webkit-scrollbar{display:none}
+.blkbar .chip-blk{flex:0 0 auto; min-height:36px; padding:0 14px; border-radius:999px; border:1px solid var(--line);
+  background:var(--surface); color:var(--ink); font-family:inherit; font-size:var(--fs-small); font-weight:700; cursor:pointer}
+.blkbar .chip-blk.on{background:var(--teal-700); border-color:var(--teal-700); color:#fff}
+html[data-theme="dark"] .blkbar .chip-blk.on{background:var(--teal-500); border-color:var(--teal-500); color:#06222a}
+.grid thead th .wkn{display:block; font-size:10px; font-weight:700; color:var(--gold-600); margin-bottom:2px}
+.grid .name-col{max-width:120px}
+.grid .name-col .nm{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:118px}
+.gradebar{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px}
+.gradebar .pill{background:var(--teal-100); color:var(--teal-700); border-radius:999px; padding:4px 12px; font-size:var(--fs-tiny); font-weight:700}
+html[data-theme="dark"] .gradebar .pill{color:var(--teal-500)}
+
+/* ---------- صندوق الجدول: تدرّج على الحرف بيوضّح إن فيه أعمدة تانية ---------- */
+.gridbox{position:relative}
+.gridbox::after{
+  content:''; position:absolute; inset-inline-end:0; top:0; bottom:0; width:20px; pointer-events:none;
+  background:linear-gradient(to left, rgba(14,85,102,.16), rgba(14,85,102,0));
+  border-start-end-radius:var(--r); border-end-end-radius:var(--r);
+}
+html[dir="ltr"] .gridbox::after{background:linear-gradient(to right, rgba(14,85,102,.16), rgba(14,85,102,0))}
+
+/* خانة اتكتبت بس مااتحفظتش */
+.cell.unsaved{box-shadow:inset 0 0 0 2px var(--err); background:var(--err-soft)}
+.cell.unsaved::after{content:'!'; position:absolute; inset-inline-end:2px; top:2px; font-size:10px; font-weight:700; color:var(--err)}

@@ -51,12 +51,46 @@ export async function loadClass(classId, { force = false } = {}){
     }
   }));
 
-  const data = { cls, students, assessments, attendance, grades, gradeRows };
+  // الغياب في الامتحان: خانة معلمة absent — بتتحسب صفر وبتتعرض «غائب»
+  const absent = new Map();      // sid → Set(aid)
+  for (const g of gradeRows) {
+    if (g && g.absent) {
+      if (!absent.has(g.sid)) absent.set(g.sid, new Set());
+      absent.get(g.sid).add(g.aid);
+    }
+  }
+  // سبب التظليل: الخانة المظللة بسبب مكتوب — sid → Map(aid → السبب)
+  const shades = new Map();
+  for (const g of gradeRows) {
+    if (g && g.shade) {
+      if (!shades.has(g.sid)) shades.set(g.sid, new Map());
+      shades.get(g.sid).set(g.aid, String(g.shade));
+    }
+  }
+  const data = { cls, students, assessments, attendance, grades, gradeRows, absent, shades };
   state.cache.set(classId, data);
   return data;
 }
 
 export function invalidate(classId){ state.cache.delete(classId); }
+
+export function setShade(classId, sid, aid, reason){
+  const data = state.cache.get(classId);
+  if (!data) return;
+  if (!data.shades) data.shades = new Map();
+  if (!data.shades.has(sid)) data.shades.set(sid, new Map());
+  const m = data.shades.get(sid);
+  if (reason) m.set(aid, String(reason)); else m.delete(aid);
+}
+
+export function setAbsent(classId, sid, aid, on){
+  const data = state.cache.get(classId);
+  if (!data) return;
+  if (!data.absent) data.absent = new Map();
+  if (!data.absent.has(sid)) data.absent.set(sid, new Set());
+  const set = data.absent.get(sid);
+  if (on) set.add(aid); else set.delete(aid);
+}
 
 export function setGrade(classId, sid, aid, value){
   const data = state.cache.get(classId);

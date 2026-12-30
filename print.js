@@ -1,7 +1,13 @@
 // print.js — معاينة وطباعة سجل A4 (بدون نقط فاضية، وبدون تقطيع أسماء)
 import { computeRows, sortStudents, sortAssessments, absenceCounts } from './calc.js';
 import { escapeHtml, fmt, fmtDate, todayISO } from './util.js';
-import { t } from './i18n.js';
+import { t, getLang } from './i18n.js';
+
+/** قيمة نصية معزولة الاتجاه: في الإنجليزي بتتقرا LTR فالأقواس تطلع صح */
+const V = (v) => {
+  const s = escapeHtml(v === null || v === undefined || String(v).trim() === '' ? '—' : v);
+  return getLang() === 'en' ? `<bdi dir="ltr" style="unicode-bidi:isolate">${s}</bdi>` : s;
+};
 
 export const REQUIRED_FIELDS = [
   ['directorate', 'المديرية'],
@@ -19,12 +25,18 @@ export function missingForPrint(settings, cls){
 }
 
 /** بيبني صفحات السجل (HTML) — كل صفحة A4 مستقلة */
-export function buildRegisterHtml({ cls, students, assessments, grades, attendance, settings, invalidCount = 0 }){
+export function buildRegisterHtml({ cls, students, assessments, grades, attendance, settings, invalidCount = 0, absent = null, shades = null }){
   const sts = sortStudents(students);
   const ass = sortAssessments(assessments);
   const rows = computeRows(sts, ass, grades, { passGrade: Number(settings.passGrade) || 50 });
   const absMap = absenceCounts(attendance, cls?.legacyAbs);
   const totalAbs = rows.reduce((s, r) => s + (absMap.get(r.student.id) || 0), 0);
+  const shadeList = shades ? rows.flatMap(r => {
+    const m = shades.get(r.student.id);
+    if (!m) return [];
+    return r.cells.filter(c => m.get(c.aid)).map(c => `${r.student.name} — ${(assessments.find(a => a.id === c.aid) || {}).title || ''} (${m.get(c.aid)})`);
+  }) : [];
+  const examAbs = absent ? rows.reduce((acc, r) => acc + r.cells.filter(c => absent.get(r.student.id) && absent.get(r.student.id).has(c.aid)).length, 0) : 0;
   const avg = rows.filter(r => r.count).length
     ? rows.filter(r => r.count).reduce((s, r) => s + r.percent, 0) / rows.filter(r => r.count).length
     : null;
@@ -35,16 +47,16 @@ export function buildRegisterHtml({ cls, students, assessments, grades, attendan
 
   const head = `
     <div class="reg-head">
-      <div class="l1">${escapeHtml(settings.directorate || '—')}</div>
-      <div class="l2">${escapeHtml(settings.administration || '—')} &nbsp;—&nbsp; ${escapeHtml(settings.school || '—')}</div>
+      <div class="l1">${V(settings.directorate)}</div>
+      <div class="l2">${V(settings.administration)} &nbsp;—&nbsp; ${V(settings.school)}</div>
       <div class="title">${t('reg_title')}</div>
-      <div class="l2">${escapeHtml(settings.term || '')} — ${t('reg_year')} ${escapeHtml(settings.year || '')}</div>
+      <div class="l2">${V(settings.term)} — ${t('reg_year')} ${V(settings.year)}</div>
     </div>
     <div class="reg-meta">
-      <div><b>${t('reg_class')}:</b> ${escapeHtml(cls?.name || '—')}</div>
-      <div><b>${t('reg_stage')}:</b> ${escapeHtml(settings.stage || '—')}</div>
-      <div><b>${t('reg_subject')}:</b> ${escapeHtml(settings.subject || '—')}</div>
-      <div><b>${t('reg_teacher')}:</b> ${escapeHtml(settings.teacher || '—')}</div>
+      <div><b>${t('reg_class')}:</b> ${V(cls?.name)}</div>
+      <div><b>${t('reg_stage')}:</b> ${V(settings.stage)}</div>
+      <div><b>${t('reg_subject')}:</b> ${V(settings.subject)}${String(settings.subjectCode || '').trim() ? ' — ' + V(settings.subjectCode) : ''}</div>
+      <div><b>${t('reg_teacher')}:</b> ${V(settings.teacher)}</div>
       <div><b>${t('reg_students')}:</b> ${rows.length}</div>
       <div><b>${t('reg_cols')}:</b> ${ass.length}</div>
     </div>`;
@@ -73,7 +85,12 @@ export function buildRegisterHtml({ cls, students, assessments, grades, attendan
             <tr>
               <td>${startIndex + i + 1}</td>
               <td class="nm">${escapeHtml(r.student.name)}</td>
-              ${r.cells.map(c => `<td>${c.value === null ? '' : fmt(c.value)}</td>`).join('')}
+              ${r.cells.map(c => {
+                const isAbs = absent && absent.get && absent.get(r.student.id) && absent.get(r.student.id).has(c.aid);
+                const sh = shades && shades.get && shades.get(r.student.id) && shades.get(r.student.id).get(c.aid);
+                const cls = [isAbs ? 'abs-cell' : '', sh ? 'shade-cell' : ''].filter(Boolean).join(' ');
+                return `<td${cls ? ` class="${cls}"` : ''}>${isAbs ? 'غائب' : (c.value === null ? '' : fmt(c.value))}</td>`;
+              }).join('')}
               <td>${r.count ? fmt(r.sum) : ''}</td>
               <td>${r.average === null ? '' : fmt(r.average)}</td>
               <td>${r.percent === null ? '' : fmt(Math.round(r.percent * 10) / 10) + '%'}</td>
@@ -89,7 +106,8 @@ export function buildRegisterHtml({ cls, students, assessments, grades, attendan
       </div>
       <div style="font-size:11px;margin-top:6px;text-align:center">
         ${t('reg_page')} ${pi + 1} ${t('reg_of')} ${pages.length}
-        ${pi === pages.length - 1 ? ` — ${t('reg_class_avg')} ${avg === null ? '—' : fmt(Math.round(avg * 10) / 10) + '%'} — ${t('reg_total_abs')} ${totalAbs}` : ''}
+        ${pi === pages.length - 1 ? ` — ${t('reg_class_avg')} ${avg === null ? '—' : fmt(Math.round(avg * 10) / 10) + '%'} — ${t('reg_total_abs')} ${totalAbs}${examAbs ? ' — غياب في التقييمات ' + examAbs : ''}` : ''}
+        ${pi === pages.length - 1 && shadeList.length ? `<div style="margin-top:4px">تظليل: ${shadeList.map(escapeHtml).join(' · ')}</div>` : ''}
       </div>
     </div>`;
   }).join('');

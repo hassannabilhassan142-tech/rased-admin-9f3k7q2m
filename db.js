@@ -17,9 +17,24 @@ async function currentVersion(){
   return 0;
 }
 
+const OPEN_TIMEOUT_MS = 8000;
+
 function openWith(version){
   return new Promise((resolve, reject) => {
     const req = version ? indexedDB.open(DB_NAME, version) : indexedDB.open(DB_NAME);
+    let settled = false;
+    // لو تبويب تاني ماسك القاعدة ومنع رفع النسخة، مانسيبش التطبيق معلّق للأبد
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try { req.result && req.result.close && req.result.close(); } catch {}
+      reject(new Error('DB_OPEN_TIMEOUT'));
+    }, OPEN_TIMEOUT_MS);
+    const done = fn => v => { if (settled) return; settled = true; clearTimeout(timer); fn(v); };
+    req.onblocked = () => {
+      // بلّغ المستخدم فورًا بدل ما الكتابة تفضل معلّقة من غير ما يعرف
+      try { window.dispatchEvent(new CustomEvent('rased-db-blocked')); } catch {}
+    };
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'k' });
@@ -53,8 +68,13 @@ function openWith(version){
       if (!db.objectStoreNames.contains('codes')) db.createObjectStore('codes', { keyPath: 'old' });
       if (!db.objectStoreNames.contains('archives')) db.createObjectStore('archives', { keyPath: 'id' });
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = done(() => {
+      const dbh = req.result;
+      // أي تبويب تاني يفتح نسخة أعلى: نقفل الاتصال هنا عشان مانمنعوش
+      dbh.onversionchange = () => { try { dbh.close(); } catch {} dbPromise = null; };
+      resolve(dbh);
+    });
+    req.onerror = done(() => reject(req.error));
   });
 }
 
@@ -97,6 +117,13 @@ export const db = {
   async all(store){ return wrap((await tx(store)).getAll()); },
   async get(store, key){ return wrap((await tx(store)).get(key)); },
   async put(store, value){ return wrap((await tx(store, 'readwrite')).put(value)); },
+  /** كتابة متحقَّقة: بترجع بعد ما تتأكد إن الصف موجود فعلًا في القاعدة */
+  async putVerified(store, value){
+    await this.put(store, value);
+    const back = await this.get(store, value.id);
+    if (!back) throw new Error('WRITE_NOT_PERSISTED');
+    return back;
+  },
   async del(store, key){ return wrap((await tx(store, 'readwrite')).delete(key)); },
   async clear(store){ return wrap((await tx(store, 'readwrite')).clear()); },
   async byIndex(store, index, value){
@@ -133,11 +160,14 @@ export const db = {
 export const DEFAULT_SETTINGS = {
   k: 'app',
   teacher: '', school: '', administration: '', directorate: '',
-  subject: '', stage: 'ابتدائي', year: '2026/2027', term: 'الترم الأول',
+  subject: '', subjectCode: '', stage: 'ابتدائي', year: '2026/2027', term: 'الترم الأول',
   passGrade: 50,
+  weights: { on: false, coursework: 60, exam: 40 },
   theme: 'auto',
   onboarded: false,
   lastBackupAt: '',
+  weeklyReminder: true,
+  backupMode: 'remind',
   createdAt: ''
 };
 
@@ -159,22 +189,22 @@ export async function hasData(){
 }
 
 export async function wipeAll(){
-  for (const store of ['classes', 'students', 'assessments', 'grades', 'attendance']) {
+  for (const store of ['classes', 'students', 'assessments', 'grades', 'attendance', 'notes']) {
     await db.clear(store);
   }
 }
 
 export async function exportAll(){
-  const [settings, classes, students, assessments, grades, attendance] = await Promise.all([
-    getSettings(), db.all('classes'), db.all('students'), db.all('assessments'), db.all('grades'), db.all('attendance')
+  const [settings, classes, students, assessments, grades, attendance, notes] = await Promise.all([
+    getSettings(), db.all('classes'), db.all('students'), db.all('assessments'), db.all('grades'), db.all('attendance'), db.all('notes')
   ]);
-  return { app: 'rased', version: 2, exportedAt: new Date().toISOString(), settings, classes, students, assessments, grades, attendance };
+  return { app: 'rased', version: 3, exportedAt: new Date().toISOString(), settings, classes, students, assessments, grades, attendance, notes };
 }
 
 export async function importAll(data, { replace = true } = {}){
   if (!data || data.app !== 'rased') throw new Error('الملف مش نسخة احتياطية من رصد');
   if (replace) await wipeAll();
-  const { settings, classes = [], students = [], assessments = [], grades = [], attendance = [] } = data;
+  const { settings, classes = [], students = [], assessments = [], grades = [], attendance = [], notes = [] } = data;
   if (settings) {
     const { k, ...rest } = settings;
     await saveSettings(rest);
@@ -184,5 +214,6 @@ export async function importAll(data, { replace = true } = {}){
   await db.bulkPut('assessments', assessments);
   await db.bulkPut('grades', grades);
   await db.bulkPut('attendance', attendance);
+  if (notes.length) await db.bulkPut('notes', notes);
   return { classes: classes.length, students: students.length, grades: grades.length };
 }

@@ -1,4 +1,4 @@
-export const BUILD = '117';
+export const BUILD = '123';
 // app.js — الهيكل، التوجيه، الرئيسية، الفصول، الإعدادات، النسخ الاحتياطي، أول تشغيل
 import { t, getLang, setLang, applyDir, installTranslator, translateTree } from './i18n.js';
 import { db, getSettings, saveSettings, hasData, wipeAll } from './db.js';
@@ -28,6 +28,7 @@ import { featureAllowed, ensureTrialStarted, accessInfo, setDemoMode } from './a
 import { lockedHtml } from './gate.js';
 import { makeBackup, restoreBackup, backupStatus } from './backup.js';
 import { STAGES } from './seed.js';
+import { planFor, planText, buildDefaultColumns, rebuildColumnsForStage } from './defaults.js';
 
 const app = document.getElementById('app');
 
@@ -255,22 +256,53 @@ async function addClassFlow(){
   if (!name || !name.trim()) return;
   const grade = await promptDialog({ title: 'الصف', label: 'الصف الدراسي', placeholder: 'مثال: الثالث الابتدائي', value: '' });
   const id = 'cl-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-  await db.put('classes', { id, name: name.trim(), grade: (grade || '').trim(), stage: state.settings.stage, createdAt: Date.now() });
+  const stageNew = state.settings.stage;
+  await db.put('classes', { id, name: name.trim(), grade: (grade || '').trim(), stage: stageNew, year: state.settings.year, createdAt: Date.now() });
+  // أعمدة سجل الوزارة بتتعمل لوحدها مع الفصل
+  const cols = buildDefaultColumns({ classId: id, stage: stageNew, term: state.settings.term, year: state.settings.year });
+  await db.bulkPut('assessments', cols);
   track('class_added');
   await reloadClasses();
   invalidate(id);
-  toast('الفصل اتضاف', 'ok');
+  toast(`الفصل اتضاف و${cols.length} عمود اتعملوا لوحدهم (${stageNew})`, 'ok', 3600);
   navigate('#/class/' + id);
 }
 
 async function editClassFlow(id){
   const c = getClass(id);
   if (!c) return;
-  const name = await promptDialog({ title: 'تعديل الفصل', label: 'اسم الفصل', value: c.name });
-  if (name === null) return;
-  await db.put('classes', { ...c, name: name.trim() || c.name });
+  let backEl = null;
+  const res = await modal({
+    title: 'تعديل الفصل',
+    body: `<div class="field"><label for="ec-name">اسم الفصل</label><input id="ec-name" class="input" value="${escapeHtml(c.name)}" autocomplete="off"></div>
+      <div class="field"><label for="ec-stage">المرحلة</label>
+        <select id="ec-stage" class="input">${STAGES.map(st => `<option value="${st}" ${(c.stage || state.settings.stage) === st ? 'selected' : ''}>${st}</option>`).join('')}</select>
+        <p class="tiny muted" style="margin-top:4px">تغيير المرحلة بيعيد بناء الأعمدة على خطة المرحلة الجديدة.</p></div>`,
+    actions: [{ label: 'إلغاء', value: null }, { label: 'حفظ', value: 'ok', primary: true }],
+    onMount(back){ backEl = back; setTimeout(() => back.querySelector('#ec-name')?.focus(), 60); }
+  });
+  if (res !== 'ok') return;
+  const nameEl = backEl?.querySelector('#ec-name');
+  const stageEl = backEl?.querySelector('#ec-stage');
+  const newName = String(nameEl ? nameEl.value : c.name).trim() || c.name;
+  const newStage = String(stageEl ? stageEl.value : (c.stage || state.settings.stage));
+  if (newStage !== (c.stage || '')){
+    const old = await db.byIndex('assessments', 'classId', id).catch(() => []);
+    let grades = 0;
+    for (const a of old){ try { grades += (await db.byIndex('grades', 'aid', a.id)).length; } catch {} }
+    const go = await confirmDialog({
+      title: 'تغيير المرحلة هيعيد بناء الأعمدة',
+      body: `هتبني أعمدة «${newStage}» من جديد: ${planText(newStage)}.${grades ? ` فيه ${grades} درجة مسجلة — الأعمدة اللي ليها نفس الاسم هتفضل بدرجاتها والباقي هيتحذف.` : ' مفيش درجات مسجلة.'} تكمل؟`,
+      ok: 'كمّل وابنِ الأعمدة', danger: true
+    });
+    if (!go) return;
+    const r = await rebuildColumnsForStage({ ...c, stage: newStage }, newStage, state.settings.term);
+    toast(`اتبنى ${r.total} عمود (${r.kept} محفوظ${r.gradesRemoved ? ' · ' + r.gradesRemoved + ' درجة اتشالت' : ''})`, 'ok', 4200);
+  }
+  await db.put('classes', { ...c, name: newName, stage: newStage });
   await reloadClasses();
-  toast('اتعدل');
+  invalidate(id);
+  toast('اتعدل: ' + newName, 'ok');
   renderClasses();
 }
 

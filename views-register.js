@@ -2,17 +2,32 @@
 import { loadClass, state } from './store.js';
 import { escapeHtml, toast, modal, downloadBlob, fmt } from './util.js';
 import { buildRegisterHtml, missingForPrint, printRegister } from './print.js';
+import { buildOfficialRegisterHtml, REGISTER_CSS } from './register-official.js';
+import { planFor } from './defaults.js';
 import { exportClassExcel } from './export.js';
-import { computeRows } from './calc.js';
+import { buildMonthlyReportHtml, monthOptions, monthLabel } from './report.js';
+import { computeRows, filterByTerm, ALL_TERMS } from './calc.js';
+import { gradeChanges } from './changelog.js';
 import { adFor, adHtml, bindAdEvents, trackView } from './ads.js';
 import { featureAllowed } from './activation.js';
-import { t } from './i18n.js';
+import { t, getLang } from './i18n.js';
+import { termBarHtml, bindTermBar } from './termbar.js';
 
 export async function renderRegisterView(root, classId){
   const data = await loadClass(classId, { force: true });
   if (!data) { root.innerHTML = '<div class="empty">الفصل مش موجود</div>'; return; }
-  const { cls, students, assessments, grades, attendance } = data;
+  const { cls, students, grades, attendance } = data;
+  const assessments = filterByTerm(data.assessments, state.settings.term);
   const canExcel = await featureAllowed('excel');
+
+  // سجل الوزارة الرسمي (١٢ صفحة) للابتدائي/الإعدادي — والموديل القديم للثانوي
+  function registerHtml(){
+    const official = planFor(cls.stage || state.settings.stage).official
+      ? buildOfficialRegisterHtml({ cls, students, assessments, grades, attendance, settings: state.settings })
+      : null;
+    if (official) return `<style>${REGISTER_CSS}</style>${official}`;
+    return buildRegisterHtml({ cls, students, assessments, grades, attendance, settings: state.settings, absent: data.absent, shades: data.shades });
+  }
 
   const rows = computeRows(students, assessments, grades, { passGrade: Number(state.settings.passGrade) || 50 });
   const invalidCells = [];
@@ -26,6 +41,7 @@ export async function renderRegisterView(root, classId){
     });
   }
 
+  const months = monthOptions(assessments, attendance);
   root.innerHTML = `
     <div class="appbar">
       <button class="iconbtn" data-nav="#/class/${cls.id}" aria-label="رجوع">›</button>
@@ -41,13 +57,27 @@ export async function renderRegisterView(root, classId){
         <div class="btnrow">
           <button class="btn primary" id="btn-print">${t('reg_print')}</button>
           ${canExcel ? `<button class="btn gold" id="btn-excel">${t('reg_excel')}</button>` : `<a class="btn ghost" href="#/pay">${t('reg_excel_locked')}</a>`}
+          ${canExcel ? `<button class="btn" id="btn-excel-control">${t('reg_excel_control')}</button>` : ''}
+          ${months.length ? `<select id="rep-month" class="input" style="width:auto">${months.map(m => `<option value="${m}">${escapeHtml(monthLabel(m))}</option>`).join('')}</select>
+          <button class="btn" id="btn-month-report">${t('rep_all_btn')}</button>` : ''}
           <button class="btn" id="btn-check">${t('reg_check')}</button>
         </div>
+        <div class="row between" style="margin-top:10px;align-items:center">
+          ${termBarHtml()}
+          <span class="tiny muted" id="term-cols">${assessments.length} عمود في ${escapeHtml(String(state.settings.term || ''))}</span>
+        </div>
       </div>
+      ${planFor(cls.stage || state.settings.stage).official ? `<p class="tiny muted" style="margin-top:8px">سجل الوزارة: ${planFor(cls.stage || state.settings.stage).perTerm} أسبوع · حد الأسبوع ${planFor(cls.stage || state.settings.stage).weekMax} · الاختبارات ${planFor(cls.stage || state.settings.stage).exams[0].max} + ${planFor(cls.stage || state.settings.stage).exams[1].max} · الدرجة النهائية بتتكتب بالإيد (السجل الرسمي مش بيحدد معادلة لها).</p>` : ''}
       <div id="blocker"></div>
       <div id="reg-ad"></div>
       <h3 class="section-title">${t('reg_preview')}</h3>
       <div class="sheet-preview" id="preview"></div>
+
+      <div class="card" style="margin-top:12px">
+        <h3 style="margin-bottom:8px">${t('glog_title')}</h3>
+        <p class="tiny muted" style="margin-bottom:8px">${t('glog_sub')}</p>
+        <div id="glog" class="list"><p class="small muted">${t('glog_loading')}</p></div>
+      </div>
     </main>`;
 
   const preview = root.querySelector('#preview');
@@ -64,8 +94,8 @@ export async function renderRegisterView(root, classId){
       preview.innerHTML = `<p class="small muted" style="padding:16px;text-align:center">${t('reg_incomplete')}</p>`;
       return;
     }
-    preview.innerHTML = buildRegisterHtml({ cls, students, assessments, grades, attendance, settings: state.settings });
-    const page = preview.querySelector('.reg-page');
+    preview.innerHTML = registerHtml();
+    const page = preview.querySelector('.reg-page') || preview.querySelector('.rg-page');
     if (page) {
       const scale = Math.min(1, (preview.clientWidth - 24) / 780);
       page.style.transformOrigin = 'top center';
@@ -83,28 +113,58 @@ export async function renderRegisterView(root, classId){
     </div>`;
   }
 
+  bindTermBar(root, () => renderRegisterView(root, classId));
+
   root.querySelector('#btn-print').addEventListener('click', () => {
     if (missing.length) { showMissing(); toast('كمّل بيانات المدرسة الأول', 'err'); return; }
     if (!students.length) { toast('مفيش طلاب في الفصل', 'err'); return; }
     if (invalidCells.length) {
       modal({
         title: 'فيه درجات غير صحيحة',
-        body: `<p class="small">${invalidCells.length} خانة فيها قيمة مرفوضة (سالب أو أكبر من الحد). صلّحها قبل الطباعة:</p>
+        body: `<p class="small">${invalidCells.length} خانة فيها قيمة مرفوضة (سالب أو أكبر من الحد) — متعلمة بالأحمر في شاشة الرصد. مش بتتحسب في المجموع، والسجل بيطلع بالباقي:</p>
                <ul class="small" style="margin:10px 0;padding-inline-start:20px">${invalidCells.slice(0, 6).map(c => `<li>${escapeHtml(c.student)} — ${escapeHtml(c.col)}</li>`).join('')}</ul>
-               <p class="tiny muted">تقدر تصلّحها من شاشة الرصد.</p>`,
-        actions: [{ label: 'تمام', value: true, primary: true }]
+               <p class="tiny muted">تقدر تصلّحها من شاشة الرصد بعدين.</p>`,
+        actions: [{ label: 'صلّح الأول', value: false }, { label: 'اطبع برضه', value: true, primary: true }]
+      }).then(go => {
+        if (!go) return;
+        printRegister(registerHtml());
       });
       return;
     }
-    const html = buildRegisterHtml({ cls, students, assessments, grades, attendance, settings: state.settings });
-    printRegister(html);
+    printRegister(registerHtml());
   });
 
   root.querySelector('#btn-excel')?.addEventListener('click', () => {
     if (!students.length) { toast('مفيش طلاب في الفصل', 'err'); return; }
-    const { blob, filename } = exportClassExcel({ cls, students, assessments, grades, attendance, settings: state.settings });
+    const { blob, filename } = exportClassExcel({ cls, students, assessments, grades, attendance, settings: state.settings, absent: data.absent, shades: data.shades });
     downloadBlob(blob, filename);
     toast('ملف الإكسل اتنزّل بمعادلات حقيقية', 'ok');
+  });
+
+  gradeChanges(classId, 20).then(list => {
+    const box = root.querySelector('#glog');
+    if (!box) return;
+    box.innerHTML = list.length ? list.map(e => `<div class="item" style="padding:8px 10px">
+        <div class="meta"><div class="t" style="font-size:14px">${escapeHtml(e.studentName)} — ${escapeHtml(e.columnTitle)}</div>
+          <div class="s">${e.from === null ? '—' : e.from} → ${e.to === null ? t('glog_cleared') : e.to}</div></div>
+        <span class="tiny muted">${new Date(e.at).toLocaleString(getLang() === 'en' ? 'en-GB' : 'ar-EG', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+      </div>`).join('') : `<p class="small muted">${t('glog_none')}</p>`;
+  }).catch(() => {});
+  root.querySelector('#btn-month-report')?.addEventListener('click', async () => {
+    const month = root.querySelector('#rep-month')?.value || months[0];
+    if (!month) { toast('مفيش شهور فيها بيانات', 'err'); return; }
+    const { latestNotes } = await import('./notes.js');
+    const notes = await latestNotes(classId);
+    const html = buildMonthlyReportHtml({ cls, students, assessments, grades, attendance, settings: state.settings, month, notes });
+    printRegister(html);
+  });
+
+  root.querySelector('#btn-excel-control')?.addEventListener('click', () => {
+    if (!students.length) { toast('مفيش طلاب في الفصل', 'err'); return; }
+    const noSeat = students.filter(s => !(Number(s.seat) > 0)).length;
+    const { blob, filename } = exportClassExcel({ cls, students, assessments, grades, attendance, settings: state.settings, order: 'control' });
+    downloadBlob(blob, filename);
+    toast(noSeat ? t('reg_excel_control_noseat').replace('{n}', noSeat) : t('reg_excel_control_ok'), noSeat ? 'warn' : 'ok', 3600);
   });
 
   root.querySelector('#btn-check').addEventListener('click', () => {

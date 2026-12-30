@@ -34,8 +34,27 @@ export function indexGrades(grades){
  * assessments: قايمة الأعمدة (كل واحد له max)
  * النتيجة لكل طالب: sum, count, average, percent, outOfMax, grade
  */
+/** أوزان التقييم: أعمال السنة + امتحان الشهر (بتتظبط من الإعدادات) */
+let WEIGHTS = { on: false, coursework: 60, exam: 40 };
+export function setWeights(w){
+  if (!w) { WEIGHTS = { on: false, coursework: 60, exam: 40 }; return; }
+  const cw = Number(w.coursework), ex = Number(w.exam);
+  WEIGHTS = {
+    on: !!w.on && Number.isFinite(cw) && Number.isFinite(ex) && (cw + ex) > 0,
+    coursework: Number.isFinite(cw) ? cw : 60,
+    exam: Number.isFinite(ex) ? ex : 40
+  };
+}
+export function getWeights(){ return { ...WEIGHTS }; }
+
+const isExam = a => String(a?.kind || '') === 'شهري';
+
 export function computeRows(students, assessments, grades, opts = {}){
   const { passGrade = 50 } = opts;
+  const W = opts.weights ? (() => {
+    const cw = Number(opts.weights.coursework), ex = Number(opts.weights.exam);
+    return { on: !!opts.weights.on, coursework: cw, exam: ex };
+  })() : WEIGHTS;
   const gmap = indexGrades(grades);
   return students.map(st => {
     const row = gmap.get(st.id) || new Map();
@@ -48,7 +67,27 @@ export function computeRows(students, assessments, grades, opts = {}){
       return { aid: a.id, value: valid ? val : null, max: a.max };
     });
     const average = count ? sum / count : null;
-    const percent = maxSum ? (sum / maxSum) * 100 : null;
+    const rawPercent = maxSum ? (sum / maxSum) * 100 : null;
+    // الوزن: بنجمع أعمال السنة لوحدها والامتحان لوحده، وبنرجّع توزيع الأوزان على المتاح بس
+    let percent = rawPercent;
+    let weighted = null;
+    if (W.on){
+      let cwSum = 0, cwMax = 0, exSum = 0, exMax = 0;
+      assessments.forEach((a, i) => {
+        const v = cells[i].value;
+        if (v === null) return;
+        if (isExam(a)) { exSum += v; exMax += a.max; }
+        else { cwSum += v; cwMax += a.max; }
+      });
+      const parts = [];
+      if (cwMax) parts.push({ pct: (cwSum / cwMax) * 100, w: W.coursework });
+      if (exMax) parts.push({ pct: (exSum / exMax) * 100, w: W.exam });
+      const wSum = parts.reduce((s2, p) => s2 + p.w, 0);
+      if (wSum > 0){
+        percent = parts.reduce((s2, p) => s2 + p.pct * (p.w / wSum), 0);
+        weighted = { coursework: cwMax ? (cwSum / cwMax) * 100 : null, exam: exMax ? (exSum / exMax) * 100 : null, used: parts.length };
+      }
+    }
     return {
       student: st,
       cells,
@@ -56,10 +95,20 @@ export function computeRows(students, assessments, grades, opts = {}){
       count,
       average,
       percent,
+      rawPercent,
+      weighted,
       maxSum,
       grade: gradeLabel(percent, passGrade)
     };
   });
+}
+
+/** فلترة أعمدة الدرجات حسب الترم المختار. العمود من غير ترم (قديم) بيظهر في الترمين */
+export const ALL_TERMS = 'كل الترمين';
+export function filterByTerm(assessments, term){
+  const tm = String(term || '').trim();
+  if (!tm || tm === ALL_TERMS) return assessments;
+  return assessments.filter(a => !a.term || a.term === tm);
 }
 
 export function gradeLabel(percent, passGrade = 50){
@@ -107,6 +156,6 @@ export function validateGrade(raw, max){
   const n = toNum(s);
   if (n === null) return { ok: false, reason: 'اكتب رقم فقط' };
   if (n < 0) return { ok: false, reason: 'الدرجة مش بتقبل سالب' };
-  if (n > max) return { ok: false, reason: `الحد الأقصى ${max}` };
+  if (n > max) return { ok: false, reason: `الدرجة ${s} أكبر من الحد ${max} — اكتب من ٠ لـ${max}` };
   return { ok: true, value: n };
 }
