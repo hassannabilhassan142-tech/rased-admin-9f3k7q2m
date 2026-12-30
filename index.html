@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة إدارة رصد برو</title>
+<meta name="description" content="رصد برو: تطبيق لمتابعة درجات الطلاب وغيابهم، يشتغل بدون إنترنت، يطبع سجل A4، ويصدّر إكسل بمعادلات حقيقية.">
+<meta name="theme-color" content="#0E5566">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رصد برو">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="boot" class="boot" aria-live="polite">
+  <div class="boot-mark" aria-hidden="true">
+    <svg viewBox="0 0 512 512" width="88" height="88"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12707F"/><stop offset="1" stop-color="#0A3F4C"/></linearGradient></defs><rect width="512" height="512" rx="118" fill="url(#bg1)"/><rect x="126" y="128" width="260" height="256" rx="34" fill="#fff" opacity=".96"/><rect x="168" y="176" width="176" height="26" rx="13" fill="#0E5566" opacity=".22"/><rect x="168" y="243" width="176" height="26" rx="13" fill="#0E5566" opacity=".22"/><rect x="168" y="310" width="110" height="26" rx="13" fill="#0E5566" opacity=".22"/><circle cx="330" cy="330" r="86" fill="#B8862B"/><path d="M292 331l26 26 52-62" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="boot-name">رصد برو</div>
+  <div class="boot-hint">جارٍ التحميل…</div>
+</div>
+
+<div id="app" hidden></div>
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+<div id="print-root"></div>
+
+<noscript><p style="padding:24px;font-size:16px">رصد يحتاج تشغيل الجافاسكربت في المتصفح.</p></noscript>
+<script type="module" src="admin-boot.js"></script>
+</body>
+</html>

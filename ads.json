@@ -1,0 +1,14 @@
+{
+  "ads": [
+    {
+      "id": "ad-sample",
+      "slot": "home",
+      "text": "مساحة إعلان — اكتب هنا نص الإعلان",
+      "url": "",
+      "image": "",
+      "start": "",
+      "end": "",
+      "active": false
+    }
+  ]
+}
